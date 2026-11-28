@@ -16,7 +16,9 @@
             flex-wrap: wrap;
             gap: 16px;
         }
-        header h1 { margin: 0; font-size: 1.6rem; color: #e50914; }
+        header h1 { margin: 0; font-size: 1.6rem; }
+        header h1 a { color: #e50914; text-decoration: none; transition: opacity 0.15s; }
+        header h1 a:hover { opacity: 0.85; }
         .header-acciones { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
         .buscador { display: flex; gap: 8px; align-items: center; }
         .buscador input {
@@ -51,7 +53,7 @@
         .btn-secundario:hover { color: #ffffff; border-color: #e50914; }
         .usuario-info { font-size: 0.9rem; color: #cbd5e1; display: flex; align-items: center; gap: 12px; }
 
-        .contenedor { max-width: 1200px; margin: 35px auto; padding: 0 20px; display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 28px; }
+        .contenedor { max-width: 1200px; margin: 35px auto; padding: 0 20px; display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 28px; }
         .tarjeta {
             position: relative;
             cursor: pointer;
@@ -74,24 +76,39 @@
         .enlace-tarjeta { color: #f1f5f9; text-decoration: none; }
         .enlace-tarjeta::after { content: ""; position: absolute; inset: 0; z-index: 1; }
         .tarjeta:hover .enlace-tarjeta { color: #e50914; }
-        .meta { display: flex; gap: 10px; font-size: 0.85rem; color: #94a3b8; margin-bottom: 16px; }
+        .meta { display: flex; gap: 10px; font-size: 0.85rem; color: #94a3b8; margin-bottom: 14px; }
         .badge { background-color: #e50914; color: #fff; padding: 2px 8px; border-radius: 4px; font-weight: bold; }
-        .horarios-titulo { font-size: 0.85rem; color: #cbd5e1; margin-bottom: 8px; font-weight: 600; }
-        .horarios-lista { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
-        .horario-chip {
+
+        .seccion-label { font-size: 0.8rem; color: #94a3b8; margin-bottom: 6px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.4px; }
+        .chips-lista { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+        .fecha-chip {
+            position: relative;
+            z-index: 2;
+            background-color: #0f172a;
+            border: 1px solid #3b82f6;
+            padding: 5px 9px;
+            border-radius: 6px;
+            font-size: 0.8rem;
+            color: #93c5fd;
+            text-decoration: none;
+            transition: background-color 0.15s, color 0.15s;
+        }
+        .fecha-chip:hover { background-color: #2563eb; color: #ffffff; }
+        .hora-chip {
             position: relative;
             z-index: 2;
             background-color: #1e293b;
             border: 1px solid #334155;
-            padding: 6px 10px;
+            padding: 5px 9px;
             border-radius: 6px;
-            font-size: 0.82rem;
+            font-size: 0.8rem;
             color: #e2e8f0;
             text-decoration: none;
             transition: background-color 0.15s, border-color 0.15s;
         }
-        .horario-chip:hover { background-color: #e50914; border-color: #e50914; color: #ffffff; }
-        .sin-funciones { font-size: 0.85rem; color: #64748b; font-style: italic; }
+        .hora-chip:hover { background-color: #e50914; border-color: #e50914; color: #ffffff; }
+        .sin-funciones { font-size: 0.84rem; color: #64748b; font-style: italic; }
+
         .btn-seleccionar {
             margin-top: auto;
             display: block;
@@ -108,48 +125,61 @@
 </head>
 <body>
     <header>
-        <h1>Cartelera</h1>
+        <h1><a href="{% url 'cartelera' %}">Cartelera</a></h1>
         <div class="header-acciones">
-            <form method="GET" class="buscador">
+            <form method="GET" action="{% url 'cartelera' %}" class="buscador">
                 <input type="text" name="q" value="{{ q }}" placeholder="Buscar película por título...">
                 <button type="submit">Buscar</button>
                 {% if q %}
-                    <a href="/" class="btn-secundario">Limpiar</a>
+                    <a href="{% url 'cartelera' %}" class="btn-secundario">Limpiar</a>
                 {% endif %}
             </form>
             <div class="usuario-info">
                 <span>Hola, <strong>{{ cliente.nombre }}</strong></span>
-                <a href="/logout/" class="btn-secundario">Cerrar sesión</a>
+                <a href="{% url 'logout_cliente' %}" class="btn-secundario">Cerrar sesión</a>
             </div>
         </div>
     </header>
     <main class="contenedor">
-        {% for pelicula in peliculas %}
+        {% for item in tarjetas %}
             <article class="tarjeta">
-                {% if pelicula.imagen %}
-                    <img class="poster" src="{{ pelicula.imagen.url }}" alt="{{ pelicula.titulo }}">
+                {% if item.pelicula.imagen %}
+                    <img class="poster" src="{{ item.pelicula.imagen.url }}" alt="{{ item.pelicula.titulo }}">
                 {% else %}
                     <div class="poster"></div>
                 {% endif %}
                 <div class="info">
                     <h2 class="titulo">
-                        <a href="/pelicula/{{ pelicula.pk }}/" class="enlace-tarjeta">{{ pelicula.titulo }}</a>
+                        <a href="/pelicula/{{ item.pelicula.pk }}/" class="enlace-tarjeta">{{ item.pelicula.titulo }}</a>
                     </h2>
                     <div class="meta">
-                        <span class="badge">{{ pelicula.clasificacion }}</span>
-                        <span>{{ pelicula.duracion_minutos }} min</span>
+                        <span class="badge">{{ item.pelicula.clasificacion }}</span>
+                        <span>{{ item.pelicula.duracion_minutos }} min</span>
                     </div>
-                    <div class="horarios-titulo">Horarios disponibles:</div>
-                    <div class="horarios-lista">
-                        {% for h in pelicula.horarios_set.all %}
-                            <a href="/pelicula/{{ pelicula.pk }}/?horario_id={{ h.pk }}" class="horario-chip">
-                                {{ h.fecha|date:"d/m" }} • {{ h.hora_inicio|time:"H:i" }} hs
+
+                    <div class="seccion-label">Fechas disponibles</div>
+                    <div class="chips-lista">
+                        {% for f in item.fechas %}
+                            <a href="/pelicula/{{ item.pelicula.pk }}/?fecha={{ f.iso }}" class="fecha-chip">
+                                {{ f.etiqueta }}
                             </a>
                         {% empty %}
-                            <span class="sin-funciones">Sin horarios programados</span>
+                            <span class="sin-funciones">Sin fechas programadas</span>
                         {% endfor %}
                     </div>
-                    <span class="btn-seleccionar">Elegir horario y asientos</span>
+
+                    <div class="seccion-label">Horarios ({{ item.fecha_inicial_etiqueta }})</div>
+                    <div class="chips-lista">
+                        {% for h in item.horarios_iniciales %}
+                            <a href="/pelicula/{{ item.pelicula.pk }}/?fecha={{ h.fecha|date:'Y-m-d' }}&horario_id={{ h.pk }}" class="hora-chip">
+                                {{ h.hora_inicio|time:"H:i" }} hs
+                            </a>
+                        {% empty %}
+                            <span class="sin-funciones">Sin horarios disponibles</span>
+                        {% endfor %}
+                    </div>
+
+                    <span class="btn-seleccionar">Elegir fecha, horario y asientos</span>
                 </div>
             </article>
         {% empty %}

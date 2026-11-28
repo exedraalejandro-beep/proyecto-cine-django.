@@ -22,7 +22,9 @@
             flex-wrap: wrap;
             gap: 12px;
         }
-        header h1 { margin: 0; font-size: 1.45rem; color: #e50914; }
+       header h1 { margin: 0; font-size: 1.6rem; }
+        header h1 a { color: #e50914; text-decoration: none; }
+        header h1 a:hover { opacity: 0.85; }
         .header-links { display: flex; align-items: center; gap: 12px; font-size: 0.9rem; }
         .header-links a {
             color: #cbd5e1;
@@ -83,29 +85,6 @@
             font-size: 0.82rem;
             margin-right: 8px;
         }
-        .horarios-label {
-            margin-top: 14px;
-            font-size: 0.85rem;
-            color: #cbd5e1;
-            font-weight: 600;
-        }
-        .horarios-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
-        .horario-opcion {
-            padding: 8px 14px;
-            border-radius: 6px;
-            border: 1px solid #334155;
-            background-color: #1e293b;
-            color: #e2e8f0;
-            text-decoration: none;
-            font-size: 0.88rem;
-        }
-        .horario-opcion:hover { border-color: #e50914; }
-        .horario-opcion.activo {
-            background-color: #e50914;
-            border-color: #e50914;
-            color: #fff;
-            font-weight: 600;
-        }
 
         .paso-titulo {
             margin: 0 0 14px 0;
@@ -114,6 +93,57 @@
             border-bottom: 1px solid #262f40;
             padding-bottom: 8px;
         }
+
+        .fechas-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .fecha-card {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-width: 98px;
+            padding: 10px 14px;
+            border-radius: 10px;
+            border: 1px solid #334155;
+            background-color: #1e293b;
+            color: #e2e8f0;
+            text-decoration: none;
+            transition: border-color 0.15s, background-color 0.15s;
+        }
+        .fecha-card:hover { border-color: #e50914; }
+        .fecha-card.activa {
+            background-color: #e50914;
+            border-color: #e50914;
+            color: #ffffff;
+        }
+        .fecha-dia { font-size: 0.78rem; text-transform: uppercase; opacity: 0.85; }
+        .fecha-num { font-size: 0.98rem; font-weight: bold; margin-top: 2px; }
+
+        .horas-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .hora-opcion {
+            padding: 10px 18px;
+            border-radius: 8px;
+            border: 1px solid #334155;
+            background-color: #1e293b;
+            color: #e2e8f0;
+            text-decoration: none;
+            font-size: 0.95rem;
+            font-weight: 600;
+            transition: border-color 0.15s, background-color 0.15s;
+        }
+        .hora-opcion:hover { border-color: #3b82f6; }
+        .hora-opcion.activa {
+            background-color: #2563eb;
+            border-color: #60a5fa;
+            color: #ffffff;
+        }
+
         .cantidad-grid {
             display: grid;
             grid-template-columns: 1fr 1fr;
@@ -235,12 +265,11 @@
     </style>
 </head>
 <body>
-    <header>
-        <h1>Cartelera</h1>
-        <div class="header-links">
+   <header>
+<h1><a href="{% url 'cartelera' %}">Cartelera</a></h1>        <div class="header-links">
             <span>{{ cliente.nombre }}</span>
-            <a href="/">Volver a la cartelera</a>
-            <a href="/logout/">Cerrar sesión</a>
+            <a href="{% url 'cartelera' %}">Volver a la cartelera</a>
+            <a href="{% url 'logout_cliente' %}">Cerrar sesión</a>
         </div>
     </header>
 
@@ -252,7 +281,8 @@
                 <div class="resumen-linea"><span>Folios:</span><strong>{{ comprobante.folios }}</strong></div>
                 <div class="resumen-linea"><span>Titular:</span><strong>{{ comprobante.cliente }} ({{ comprobante.correo }})</strong></div>
                 <div class="resumen-linea"><span>Película:</span><strong>{{ comprobante.pelicula }}</strong></div>
-                <div class="resumen-linea"><span>Horario:</span><strong>{{ comprobante.fecha|date:"d/m/Y" }} • {{ comprobante.hora|time:"H:i" }} hs</strong></div>
+                <div class="resumen-linea"><span>Fecha:</span><strong>{{ comprobante.fecha|date:"d/m/Y" }}</strong></div>
+                <div class="resumen-linea"><span>Hora:</span><strong>{{ comprobante.hora|time:"H:i" }} hs</strong></div>
                 <div class="resumen-linea"><span>Asientos:</span><strong style="color:#4ade80;">{{ comprobante.asientos }}</strong></div>
                 <div class="resumen-linea"><span>Método de pago:</span><strong>{{ comprobante.metodo_pago }}</strong></div>
                 <div class="resumen-linea"><span>Total pagado:</span><strong>${{ comprobante.total }} MXN</strong></div>
@@ -279,24 +309,42 @@
                                 <span class="badge">{{ pelicula.clasificacion }}</span>
                                 <span style="color:#94a3b8; font-size:0.9rem;">{{ pelicula.duracion_minutos }} minutos</span>
                             </div>
-                            <div class="horarios-label">Elige el horario de tu función:</div>
-                            <div class="horarios-bar">
-                                {% for h in horarios %}
-                                    <a href="?horario_id={{ h.pk }}"
-                                       class="horario-opcion {% if horario_activo and horario_activo.id == h.id %}activo{% endif %}">
-                                        {{ h.fecha|date:"d/m" }} • {{ h.hora_inicio|time:"H:i" }} hs
-                                    </a>
-                                {% empty %}
-                                    <span style="color:#94a3b8; font-size:0.9rem;">Esta película aún no tiene horarios programados.</span>
-                                {% endfor %}
-                            </div>
                         </div>
+                    </div>
+                </div>
+
+                <div class="tarjeta">
+                    <h3 class="paso-titulo">1. Selecciona la fecha disponible</h3>
+                    <div class="fechas-grid">
+                        {% for f in fechas_opciones %}
+                            <a href="?fecha={{ f.iso }}"
+                               class="fecha-card {% if f.activa %}activa{% endif %}">
+                                <span class="fecha-dia">{{ f.dia_semana }}</span>
+                                <span class="fecha-num">{{ f.dia_mes }}</span>
+                            </a>
+                        {% empty %}
+                            <span style="color:#94a3b8; font-size:0.9rem;">No hay fechas disponibles.</span>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <div class="tarjeta">
+                    <h3 class="paso-titulo">2. Horarios disponibles{% if fecha_activa_etiqueta %} para {{ fecha_activa_etiqueta }}{% endif %}</h3>
+                    <div class="horas-grid">
+                        {% for h in horarios_de_fecha %}
+                            <a href="?fecha={{ fecha_activa|date:'Y-m-d' }}&horario_id={{ h.pk }}"
+                               class="hora-opcion {% if horario_activo and horario_activo.id == h.id %}activa{% endif %}">
+                                {{ h.hora_inicio|time:"H:i" }} hs
+                            </a>
+                        {% empty %}
+                            <span style="color:#94a3b8; font-size:0.9rem;">No hay horarios disponibles para esta fecha.</span>
+                        {% endfor %}
                     </div>
                 </div>
 
                 {% if horario_activo %}
                     <div class="tarjeta">
-                        <h3 class="paso-titulo">1. Elige la cantidad de boletos</h3>
+                        <h3 class="paso-titulo">3. Elige la cantidad de boletos</h3>
                         <div class="cantidad-grid">
                             <div>
                                 <span style="font-size:0.85rem; color:#94a3b8;">Cantidad de asientos (Disponibles: {{ disponibles_total }}):</span>
@@ -318,7 +366,7 @@
                     </div>
 
                     <div class="tarjeta">
-                        <h3 class="paso-titulo">2. Escoge tus asientos disponibles</h3>
+                        <h3 class="paso-titulo">4. Escoge tus asientos disponibles</h3>
                         <div class="mapa-wrapper">
                             <div class="pantalla">[ PANTALLA ]</div>
                             {% for fila in filas_asientos %}
@@ -349,7 +397,7 @@
 
             {% if horario_activo %}
                 <aside class="tarjeta">
-                    <h3 class="paso-titulo">3. Resumen y pago</h3>
+                    <h3 class="paso-titulo">5. Resumen y pago</h3>
                     <form method="POST" id="form-compra">
                         {% csrf_token %}
                         <input type="hidden" name="horario_id" value="{{ horario_activo.id }}">
@@ -362,8 +410,12 @@
                             <strong>{{ cliente.nombre }}</strong>
                         </div>
                         <div class="resumen-linea">
-                            <span>Horario:</span>
-                            <strong>{{ horario_activo.fecha|date:"d/m/Y" }} • {{ horario_activo.hora_inicio|time:"H:i" }} hs</strong>
+                            <span>Fecha:</span>
+                            <strong>{{ horario_activo.fecha|date:"d/m/Y" }}</strong>
+                        </div>
+                        <div class="resumen-linea">
+                            <span>Hora:</span>
+                            <strong>{{ horario_activo.hora_inicio|time:"H:i" }} hs</strong>
                         </div>
                         <div class="resumen-linea">
                             <span>Lugares elegidos:</span>

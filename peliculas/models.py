@@ -1,19 +1,18 @@
-﻿from datetime import datetime, timedelta
+﻿from datetime import datetime, time, timedelta
 from django.core.exceptions import ValidationError
 from django.core.validators import MinValueValidator, MaxValueValidator
-# This is an auto-generated Django model module.
-# You'll have to do the following manually to clean this up:
-#   * Rearrange models' order
-#   * Make sure each model has one field with primary_key=True
-#   * Make sure each ForeignKey and OneToOneField has `on_delete` set to the desired behavior
-#   * Remove `managed = False` lines if you wish to allow Django to create, modify, and delete the table
-# Feel free to rename the models, but don't rename db_table values or field names.
 from django.db import models
-
+from django.db.models.signals import post_save
+from django.dispatch import receiver
+from django.utils import timezone
 
 class Asiento(models.Model):
     numero = models.PositiveIntegerField()
-    id_sala = models.ForeignKey('Salas', models.DB_CASCADE, db_column='id_sala')
+    id_sala = models.ForeignKey('Salas', models.CASCADE, db_column='id_sala')
+
+    class Meta:
+        managed = False
+        db_table = 'asiento'
 
     class Meta:
         managed = False
@@ -92,9 +91,14 @@ class AuthUserUserPermissions(models.Model):
 class Boleto(models.Model):
     precio = models.DecimalField(max_digits=6, decimal_places=2)
     fecha_funcion = models.DateTimeField()
-    id_cliente = models.ForeignKey('Cliente', models.DB_CASCADE, db_column='id_cliente')
-    id_pelicula = models.ForeignKey('Peliculas', models.DB_CASCADE, db_column='id_pelicula')
-    id_asiento = models.ForeignKey(Asiento, models.DB_CASCADE, db_column='id_asiento')
+    id_cliente = models.ForeignKey('Cliente', models.CASCADE, db_column='id_cliente')
+    id_pelicula = models.ForeignKey('Peliculas', models.CASCADE, db_column='id_pelicula')
+    id_asiento = models.ForeignKey(Asiento, models.CASCADE, db_column='id_asiento')
+
+    class Meta:
+        managed = False
+        db_table = 'boleto'
+        db_table_comment = 'aqui se describen los datos generales que contendrá el boleto'
 
     class Meta:
         managed = False
@@ -170,18 +174,18 @@ class Gerente(models.Model):
 
 
 class Horarios(models.Model):
-    id_pelicula = models.ForeignKey('Peliculas', models.DO_NOTHING, db_column='id_pelicula')
-    id_sala = models.ForeignKey('Salas', models.DO_NOTHING, db_column='id_sala')
+    id_pelicula = models.ForeignKey('Peliculas', models.CASCADE, db_column='id_pelicula')
+    id_sala = models.ForeignKey('Salas', models.CASCADE, db_column='id_sala')
     fecha = models.DateField()
     hora_inicio = models.TimeField()
-
 
     def __str__(self):
         return f'{self.id_pelicula} - {self.id_sala} ({self.fecha} {self.hora_inicio})'
 
     def clean(self):
         super().clean()
-        if not (self.id_pelicula and self.id_sala and self.fecha and self.hora_inicio): return
+        if not (self.id_pelicula and self.id_sala and self.fecha and self.hora_inicio):
+            return
         df = next((f.name for f in self.id_pelicula._meta.fields if 'duracion' in f.name), None)
         dur = getattr(self.id_pelicula, df, 120) or 120
         ini = datetime.combine(self.fecha, self.hora_inicio)
@@ -191,7 +195,10 @@ class Horarios(models.Model):
             i2 = datetime.combine(h.fecha, h.hora_inicio)
             f2 = i2 + timedelta(minutes=d2)
             if ini < f2 and fin > i2:
-                raise ValidationError(f'La {self.id_sala} ya está ocupada por {h.id_pelicula} de {str(i2.time())[:5]} a {str(f2.time())[:5]}.')
+                raise ValidationError(
+                    f'La {self.id_sala} ya está ocupada por {h.id_pelicula} de {str(i2.time())[:5]} a {str(f2.time())[:5]}.'
+                )
+
     class Meta:
         managed = False
         db_table = 'horarios'
@@ -212,12 +219,16 @@ class Mantenimiento(models.Model):
 class Peliculas(models.Model):
     titulo = models.CharField(max_length=150)
     duracion_minutos = models.PositiveIntegerField()
-    clasificacion = models.CharField(max_length=2, db_comment="'AA','A','B','C','D'", choices=[('AA', 'AA'), ('A', 'A'), ('B', 'B'), ('C', 'C'), ('D', 'D')])
+    clasificacion = models.CharField(
+        max_length=2,
+        db_comment="'AA','A','B','C','D'",
+        choices=[('AA', 'AA'), ('A', 'A'), ('B', 'B'), ('C', 'C'), ('D', 'D')]
+    )
     imagen = models.ImageField(upload_to='peliculas/')
-
 
     def __str__(self):
         return self.titulo
+
     class Meta:
         managed = False
         db_table = 'peliculas'
@@ -246,6 +257,7 @@ class Salas(models.Model):
         managed = False
         db_table = 'salas'
 
+
 class Soporte(models.Model):
     nombre = models.CharField(max_length=150)
     correo = models.CharField(max_length=150)
@@ -267,3 +279,126 @@ class Taquillero(models.Model):
         managed = False
         db_table = 'taquillero'
         db_table_comment = 'en este apartado se coloca los datos generales de los taquilleros y su credenciales de inicio de sesión'
+
+def inicializar_salas_y_asientos():
+    """Crea las salas y sus asientos UNA SOLA VEZ si aún no existen en la base de datos."""
+    if not Salas.objects.exists():
+        salas_config = [
+            {'numero_sala': 1, 'capacidad': 60},
+            {'numero_sala': 2, 'capacidad': 80},
+            {'numero_sala': 3, 'capacidad': 100},
+        ]
+        for cfg in salas_config:
+            Salas.objects.create(
+                numero_sala=cfg['numero_sala'],
+                capacidad=cfg['capacidad'],
+            )
+
+    for sala in Salas.objects.all():
+        if not Asiento.objects.filter(id_sala=sala).exists():
+            Asiento.objects.bulk_create([
+                Asiento(numero=i, id_sala=sala) for i in range(1, sala.capacidad + 1)
+            ])
+
+
+def generar_horarios_automaticos(pelicula=None, dias=5, funciones_por_dia=3):
+    """Genera fechas y horarios sin empalmar salas, fechas ni horarios."""
+    inicializar_salas_y_asientos()
+
+    salas_base = list(Salas.objects.all().order_by('numero_sala'))
+    if not salas_base:
+        return 0
+
+    peliculas_objetivo = (
+        [pelicula] if pelicula is not None else list(Peliculas.objects.all().order_by('id'))
+    )
+    if not peliculas_objetivo:
+        return 0
+
+    hoy = timezone.localdate()
+    creados = 0
+
+    for peli in peliculas_objetivo:
+        duracion_peli = peli.duracion_minutos or 120
+        bloque_minutos = duracion_peli + 30  # duración + 30 min de limpieza
+
+        for offset in range(dias):
+            fecha_obj = hoy + timedelta(days=offset)
+
+            funciones_peli_dia = list(
+                Horarios.objects.filter(id_pelicula=peli, fecha=fecha_obj).order_by('hora_inicio')
+            )
+            if len(funciones_peli_dia) >= funciones_por_dia:
+                continue
+
+            minuto_inicio = 11 * 60       # Desde las 11:00
+            limite_cierre = 22 * 60 + 30  # Hasta las 22:30
+
+            while len(funciones_peli_dia) < funciones_por_dia and minuto_inicio <= limite_cierre:
+                minuto_fin = minuto_inicio + bloque_minutos
+
+                empalme_pelicula = False
+                for h_peli in funciones_peli_dia:
+                    ini_p = h_peli.hora_inicio.hour * 60 + h_peli.hora_inicio.minute
+                    fin_p = ini_p + bloque_minutos
+                    if minuto_inicio < fin_p and ini_p < minuto_fin:
+                        empalme_pelicula = True
+                        break
+
+                if empalme_pelicula:
+                    minuto_inicio += 15
+                    continue
+
+                salas_ordenadas = sorted(
+                    salas_base,
+                    key=lambda s: Horarios.objects.filter(id_sala=s, fecha=fecha_obj).count()
+                )
+
+                sala_disponible = None
+                for sala in salas_ordenadas:
+                    funciones_sala = Horarios.objects.filter(
+                        id_sala=sala,
+                        fecha=fecha_obj
+                    ).select_related('id_pelicula')
+
+                    empalme_sala = False
+                    for h_sala in funciones_sala:
+                        ini_s = h_sala.hora_inicio.hour * 60 + h_sala.hora_inicio.minute
+                        fin_s = ini_s + (h_sala.id_pelicula.duracion_minutos or 120) + 30
+                        if minuto_inicio < fin_s and ini_s < minuto_fin:
+                            empalme_sala = True
+                            break
+
+                    if not empalme_sala:
+                        sala_disponible = sala
+                        break
+
+                if sala_disponible is not None:
+                    hora_obj = time(minuto_inicio // 60, minuto_inicio % 60)
+                    nuevo_horario = Horarios.objects.create(
+                        id_pelicula=peli,
+                        id_sala=sala_disponible,
+                        fecha=fecha_obj,
+                        hora_inicio=hora_obj,
+                    )
+                    funciones_peli_dia.append(nuevo_horario)
+                    creados += 1
+                    minuto_inicio = minuto_fin
+                else:
+                    minuto_inicio += 15
+
+    return creados
+
+
+@receiver(post_save, sender=Salas)
+def crear_asientos_al_guardar_sala(sender, instance, created, **kwargs):
+    if created and not Asiento.objects.filter(id_sala=instance).exists():
+        Asiento.objects.bulk_create([
+            Asiento(numero=i, id_sala=instance) for i in range(1, instance.capacidad + 1)
+        ])
+
+
+@receiver(post_save, sender=Peliculas)
+def crear_horarios_al_guardar_pelicula(sender, instance, created, **kwargs):
+    if created:
+        generar_horarios_automaticos(pelicula=instance, dias=5, funciones_por_dia=3)
