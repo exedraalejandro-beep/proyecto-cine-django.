@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cartelera de Cine</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #0f1117; color: #f1f5f9; margin: 0; }
+        header {
+            background-color: #161b26;
+            padding: 20px 40px;
+            border-bottom: 1px solid #262f40;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 16px;
+        }
+        header h1 { margin: 0; font-size: 1.6rem; color: #e50914; }
+        .header-acciones { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+        .buscador { display: flex; gap: 8px; align-items: center; }
+        .buscador input {
+            padding: 9px 14px;
+            border-radius: 6px;
+            border: 1px solid #334155;
+            background-color: #0f1117;
+            color: #f1f5f9;
+            font-size: 0.92rem;
+            width: 240px;
+        }
+        .buscador input:focus { outline: none; border-color: #e50914; }
+        .buscador button {
+            padding: 9px 16px;
+            border-radius: 6px;
+            border: none;
+            background-color: #e50914;
+            color: #ffffff;
+            font-weight: 600;
+            font-size: 0.9rem;
+            cursor: pointer;
+        }
+        .buscador button:hover { background-color: #b80710; }
+        .btn-secundario {
+            color: #cbd5e1;
+            text-decoration: none;
+            font-size: 0.88rem;
+            padding: 8px 12px;
+            border: 1px solid #334155;
+            border-radius: 6px;
+        }
+        .btn-secundario:hover { color: #ffffff; border-color: #e50914; }
+        .usuario-info { font-size: 0.9rem; color: #cbd5e1; display: flex; align-items: center; gap: 12px; }
+
+        .contenedor { max-width: 1200px; margin: 35px auto; padding: 0 20px; display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 28px; }
+        .tarjeta {
+            position: relative;
+            cursor: pointer;
+            background-color: #161b26;
+            border-radius: 12px;
+            overflow: hidden;
+            border: 1px solid #262f40;
+            display: flex;
+            flex-direction: column;
+            transition: transform 0.15s, border-color 0.15s, box-shadow 0.15s;
+        }
+        .tarjeta:hover {
+            transform: translateY(-4px);
+            border-color: #e50914;
+            box-shadow: 0 10px 24px rgba(229, 9, 20, 0.18);
+        }
+        .poster { width: 100%; height: 390px; object-fit: cover; background-color: #1e2534; display: block; }
+        .info { padding: 18px; flex-grow: 1; display: flex; flex-direction: column; }
+        .titulo { margin: 0 0 10px 0; font-size: 1.2rem; }
+        .enlace-tarjeta { color: #f1f5f9; text-decoration: none; }
+        .enlace-tarjeta::after { content: ""; position: absolute; inset: 0; z-index: 1; }
+        .tarjeta:hover .enlace-tarjeta { color: #e50914; }
+        .meta { display: flex; gap: 10px; font-size: 0.85rem; color: #94a3b8; margin-bottom: 16px; }
+        .badge { background-color: #e50914; color: #fff; padding: 2px 8px; border-radius: 4px; font-weight: bold; }
+        .horarios-titulo { font-size: 0.85rem; color: #cbd5e1; margin-bottom: 8px; font-weight: 600; }
+        .horarios-lista { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+        .horario-chip {
+            position: relative;
+            z-index: 2;
+            background-color: #1e293b;
+            border: 1px solid #334155;
+            padding: 6px 10px;
+            border-radius: 6px;
+            font-size: 0.82rem;
+            color: #e2e8f0;
+            text-decoration: none;
+            transition: background-color 0.15s, border-color 0.15s;
+        }
+        .horario-chip:hover { background-color: #e50914; border-color: #e50914; color: #ffffff; }
+        .sin-funciones { font-size: 0.85rem; color: #64748b; font-style: italic; }
+        .btn-seleccionar {
+            margin-top: auto;
+            display: block;
+            text-align: center;
+            background-color: #e50914;
+            color: #ffffff;
+            font-weight: 600;
+            padding: 11px;
+            border-radius: 8px;
+            font-size: 0.92rem;
+        }
+        .tarjeta:hover .btn-seleccionar { background-color: #b80710; }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>Cartelera</h1>
+        <div class="header-acciones">
+            <form method="GET" class="buscador">
+                <input type="text" name="q" value="{{ q }}" placeholder="Buscar película por título...">
+                <button type="submit">Buscar</button>
+                {% if q %}
+                    <a href="/" class="btn-secundario">Limpiar</a>
+                {% endif %}
+            </form>
+            <div class="usuario-info">
+                <span>Hola, <strong>{{ cliente.nombre }}</strong></span>
+                <a href="/logout/" class="btn-secundario">Cerrar sesión</a>
+            </div>
+        </div>
+    </header>
+    <main class="contenedor">
+        {% for pelicula in peliculas %}
+            <article class="tarjeta">
+                {% if pelicula.imagen %}
+                    <img class="poster" src="{{ pelicula.imagen.url }}" alt="{{ pelicula.titulo }}">
+                {% else %}
+                    <div class="poster"></div>
+                {% endif %}
+                <div class="info">
+                    <h2 class="titulo">
+                        <a href="/pelicula/{{ pelicula.pk }}/" class="enlace-tarjeta">{{ pelicula.titulo }}</a>
+                    </h2>
+                    <div class="meta">
+                        <span class="badge">{{ pelicula.clasificacion }}</span>
+                        <span>{{ pelicula.duracion_minutos }} min</span>
+                    </div>
+                    <div class="horarios-titulo">Horarios disponibles:</div>
+                    <div class="horarios-lista">
+                        {% for h in pelicula.horarios_set.all %}
+                            <a href="/pelicula/{{ pelicula.pk }}/?horario_id={{ h.pk }}" class="horario-chip">
+                                {{ h.fecha|date:"d/m" }} • {{ h.hora_inicio|time:"H:i" }} hs
+                            </a>
+                        {% empty %}
+                            <span class="sin-funciones">Sin horarios programados</span>
+                        {% endfor %}
+                    </div>
+                    <span class="btn-seleccionar">Elegir horario y asientos</span>
+                </div>
+            </article>
+        {% empty %}
+            {% if q %}
+                <p>No se encontraron películas que coincidan con "{{ q }}".</p>
+            {% else %}
+                <p>Aún no hay películas registradas en la cartelera.</p>
+            {% endif %}
+        {% endfor %}
+    </main>
+</body>
+</html>

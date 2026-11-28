@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Crear Cuenta - Cartelera</title>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #0f1117;
+            color: #f1f5f9;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        .card {
+            width: 100%;
+            max-width: 420px;
+            background-color: #161b26;
+            border: 1px solid #262f40;
+            border-radius: 14px;
+            padding: 32px;
+        }
+        h1 { margin: 0 0 8px 0; font-size: 1.6rem; color: #e50914; text-align: center; }
+        p.sub { margin: 0 0 24px 0; text-align: center; color: #94a3b8; font-size: 0.9rem; }
+        .alerta-err {
+            background-color: #7f1d1d;
+            border: 1px solid #ef4444;
+            color: #fecaca;
+            padding: 10px 14px;
+            border-radius: 8px;
+            font-size: 0.88rem;
+            margin-bottom: 16px;
+        }
+        .campo { margin-bottom: 15px; }
+        label { display: block; font-size: 0.86rem; color: #cbd5e1; margin-bottom: 6px; }
+        input {
+            width: 100%;
+            padding: 11px 12px;
+            border-radius: 8px;
+            border: 1px solid #334155;
+            background-color: #0f1117;
+            color: #f1f5f9;
+            font-size: 0.95rem;
+        }
+        input:focus { outline: none; border-color: #e50914; }
+        button {
+            width: 100%;
+            padding: 12px;
+            background-color: #e50914;
+            border: none;
+            border-radius: 8px;
+            color: #ffffff;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 6px;
+        }
+        button:hover { background-color: #b80710; }
+        .pie { margin-top: 20px; text-align: center; font-size: 0.88rem; color: #94a3b8; }
+        .pie a { color: #e50914; text-decoration: none; font-weight: 600; }
+        .pie a:hover { text-decoration: underline; }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <h1>Crear Cuenta</h1>
+        <p class="sub">Regístrate para acceder a la cartelera y reservar tus lugares</p>
+
+        {% if mensaje_error %}
+            <div class="alerta-err">{{ mensaje_error }}</div>
+        {% endif %}
+
+        <form method="POST">
+            {% csrf_token %}
+            <div class="campo">
+                <label>Nombre completo</label>
+                <input type="text" name="nombre" value="{{ nombre }}" placeholder="Ej. Osiel Méndez" required>
+            </div>
+            <div class="campo">
+                <label>Correo electrónico</label>
+                <input type="email" name="correo" value="{{ correo }}" placeholder="correo@ejemplo.com" required>
+            </div>
+            <div class="campo">
+                <label>Contraseña</label>
+                <input type="password" name="contraseña" placeholder="Mínimo 4 caracteres" required>
+            </div>
+            <div class="campo">
+                <label>Confirmar contraseña</label>
+                <input type="password" name="confirmar_contraseña" placeholder="Repite tu contraseña" required>
+            </div>
+            <button type="submit">Registrarme</button>
+        </form>
+
+        <div class="pie">
+            ¿Ya tienes una cuenta? <a href="/login/">Inicia sesión</a>
+        </div>
+    </div>
+</body>
+</html>

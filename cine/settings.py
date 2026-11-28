@@ -37,6 +37,7 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
+    'peliculas',
 ]
 
 MIDDLEWARE = [
@@ -74,8 +75,12 @@ WSGI_APPLICATION = 'cine.wsgi.application'
 
 DATABASES = {
     'default': {
-        'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'db.sqlite3',
+        'ENGINE': 'django.db.backends.mysql',
+        'NAME': 'cine_db',
+        'USER': 'root',
+        'PASSWORD': 'root',  # Escribe aquí la contraseña de tu HeidiSQL. Si entraste sin contraseña, déjalo vacío.
+        'HOST': 'localhost',
+        'PORT': '3306',
     }
 }
 
