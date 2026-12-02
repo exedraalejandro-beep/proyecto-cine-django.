@@ -3,8 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Módulo de Taquilla</title>
-    <style>
+<title>Taquilla - Cine Star's</title>
+        <style>
         * { box-sizing: border-box; }
         body {
             margin: 0;
@@ -216,7 +216,10 @@
 </head>
 <body>
     <header class="topbar">
-        <h1>SISTEMA DE TAQUILLA - CINE</h1>
+        <div style="display: flex; align-items: center; gap: 14px;">
+    {% include 'peliculas/_logo.html' %}
+    <span style="color: #94a3b8; font-size: 0.95rem; font-weight: 600; letter-spacing: 0.5px;">| SISTEMA DE TAQUILLA</span>
+</div>
         <div class="topbar-right">
             <span>
                 {% if taquillero %}

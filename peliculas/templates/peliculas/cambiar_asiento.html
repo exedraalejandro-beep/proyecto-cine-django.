@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cambiar Asiento {{ folio }} - Cine Star's</title>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #0f1117;
+            color: #f1f5f9;
+            margin: 0;
+        }
+        header {
+            background-color: #161b26;
+            padding: 18px 40px;
+            border-bottom: 1px solid #262f40;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+        header h1 { margin: 0; font-size: 1.45rem; }
+        header h1 a { color: #e50914; text-decoration: none; }
+        .header-links { display: flex; align-items: center; gap: 12px; font-size: 0.9rem; }
+        .header-links a {
+            color: #cbd5e1;
+            text-decoration: none;
+            border: 1px solid #334155;
+            padding: 7px 14px;
+            border-radius: 6px;
+        }
+        .header-links a:hover { border-color: #e50914; color: #fff; }
+
+        .contenedor { max-width: 820px; margin: 30px auto; padding: 0 20px; }
+        .tarjeta {
+            background-color: #161b26;
+            border: 1px solid #262f40;
+            border-radius: 14px;
+            padding: 24px;
+            margin-bottom: 22px;
+        }
+        .tarjeta h2 { margin: 0 0 10px 0; font-size: 1.35rem; }
+        .meta-info { color: #94a3b8; font-size: 0.92rem; line-height: 1.6; }
+
+        .mapa-wrapper { display: flex; flex-direction: column; align-items: center; overflow-x: auto; margin-top: 16px; }
+        .pantalla {
+            width: 85%;
+            max-width: 520px;
+            background: linear-gradient(180deg, #94a3b8 0%, #475569 100%);
+            color: #0f172a;
+            text-align: center;
+            font-weight: bold;
+            font-size: 0.82rem;
+            letter-spacing: 3px;
+            padding: 7px;
+            border-radius: 6px 6px 22px 22px;
+            margin: 8px 0 24px 0;
+        }
+        .fila-asientos { display: flex; gap: 8px; margin-bottom: 9px; }
+        .asiento {
+            width: 44px;
+            height: 36px;
+            border-radius: 6px;
+            border: 1px solid #3b82f6;
+            background-color: #1e3a8a;
+            color: #dbeafe;
+            font-size: 0.84rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.1s;
+        }
+        .asiento:hover:not(:disabled) { transform: scale(1.06); }
+        .asiento.actual {
+            background-color: #b45309;
+            border-color: #fbbf24;
+            color: #ffffff;
+            cursor: not-allowed;
+        }
+        .asiento.ocupado {
+            background-color: #dc2626;
+            border-color: #f87171;
+            color: #fff;
+            cursor: not-allowed;
+            opacity: 0.85;
+        }
+        .asiento.seleccionado { background-color: #16a34a; border-color: #4ade80; color: #fff; }
+
+        .leyenda { display: flex; gap: 18px; margin-top: 20px; font-size: 0.85rem; color: #cbd5e1; flex-wrap: wrap; }
+        .leyenda span { display: flex; align-items: center; gap: 7px; }
+        .dot { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
+
+        .barra-confirmar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 14px;
+            margin-top: 22px;
+            padding-top: 18px;
+            border-top: 1px solid #262f40;
+        }
+        .btn-guardar {
+            background-color: #16a34a;
+            color: #ffffff;
+            border: none;
+            padding: 12px 22px;
+            border-radius: 8px;
+            font-size: 0.95rem;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .btn-guardar:disabled { background-color: #334155; color: #64748b; cursor: not-allowed; }
+        .btn-volver {
+            color: #cbd5e1;
+            text-decoration: none;
+            border: 1px solid #334155;
+            padding: 11px 18px;
+            border-radius: 8px;
+            font-size: 0.92rem;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1><a href="{% url 'cartelera' %}">{% include 'peliculas/_logo.html' %}</a></h1>
+        <div class="header-links">
+            <a href="{% url 'mis_boletos' %}">Volver a Mis Boletos</a>
+            <a href="{% url 'cartelera' %}">Cartelera</a>
+        </div>
+    </header>
+
+    <main class="contenedor">
+        <div class="tarjeta">
+            <h2>Cambiar asiento del boleto {{ folio }}</h2>
+            <div class="meta-info">
+                Película: <strong style="color:#f8fafc;">{{ pelicula.titulo }}</strong> •
+                Sala: <strong style="color:#f8fafc;">Sala {{ sala.numero_sala }}</strong><br>
+                Función: <strong style="color:#f8fafc;">{{ fecha_dt|date:"d/m/Y" }} a las {{ fecha_dt|time:"H:i" }} hs</strong> •
+                Ubicación actual: <strong style="color:#fbbf24;">Fila {{ fila_actual_letra }} - Asiento {{ boleto.id_asiento.numero }}</strong>
+            </div>
+
+            <div class="mapa-wrapper">
+                <div class="pantalla">[ PANTALLA ]</div>
+                {% for fila in filas_asientos %}
+                    <div class="fila-asientos">
+                        {% for a in fila %}
+                            <button type="button"
+                                    class="asiento {% if a.estado != 'disponible' %}{{ a.estado }}{% endif %}"
+                                    data-id="{{ a.id }}"
+                                    data-etiqueta="Fila {{ a.fila_letra }} - Asiento {{ a.numero }}"
+                                    {% if a.estado != 'disponible' %}disabled{% endif %}
+                                    onclick="elegirNuevoAsiento(this)">
+                                {{ a.numero }}
+                            </button>
+                        {% endfor %}
+                    </div>
+                {% endfor %}
+
+                <div class="leyenda">
+                    <span><i class="dot" style="background:#b45309; border:1px solid #fbbf24;"></i> Tu asiento actual</span>
+                    <span><i class="dot" style="background:#1e3a8a; border:1px solid #3b82f6;"></i> Disponible</span>
+                    <span><i class="dot" style="background:#dc2626;"></i> Ocupado</span>
+                    <span><i class="dot" style="background:#16a34a;"></i> Nuevo asiento elegido</span>
+                </div>
+            </div>
+
+            <form method="POST" class="barra-confirmar">
+                {% csrf_token %}
+                <input type="hidden" name="nuevo_asiento_id" id="nuevo-asiento-id" value="">
+                <div>
+                    Nuevo lugar seleccionado: <strong id="texto-nuevo-asiento" style="color:#4ade80;">Ninguno</strong>
+                </div>
+                <div style="display:flex; gap:10px;">
+                    <a href="{% url 'mis_boletos' %}" class="btn-volver">Cancelar</a>
+                    <button type="submit" class="btn-guardar" id="btn-confirmar-cambio" disabled>
+                        Confirmar cambio de asiento
+                    </button>
+                </div>
+            </form>
+        </div>
+    </main>
+
+    <script>
+        let botonSeleccionado = null;
+
+        function elegirNuevoAsiento(btn) {
+            if (botonSeleccionado) {
+                botonSeleccionado.classList.remove('seleccionado');
+            }
+            botonSeleccionado = btn;
+            btn.classList.add('seleccionado');
+
+            document.getElementById('nuevo-asiento-id').value = btn.dataset.id;
+            document.getElementById('texto-nuevo-asiento').textContent = btn.dataset.etiqueta;
+            document.getElementById('btn-confirmar-cambio').disabled = false;
+        }
+    </script>
+</body>
+</html>

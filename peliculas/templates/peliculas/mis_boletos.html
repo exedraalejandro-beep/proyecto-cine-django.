@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mis Boletos - Cine Star's</title>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #0f1117;
+            color: #f1f5f9;
+            margin: 0;
+        }
+        header {
+            background-color: #161b26;
+            padding: 18px 40px;
+            border-bottom: 1px solid #262f40;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+        header h1 { margin: 0; font-size: 1.45rem; }
+        header h1 a { color: #e50914; text-decoration: none; }
+        .header-links { display: flex; align-items: center; gap: 12px; font-size: 0.9rem; flex-wrap: wrap; }
+        .header-links a {
+            color: #cbd5e1;
+            text-decoration: none;
+            border: 1px solid #334155;
+            padding: 7px 14px;
+            border-radius: 6px;
+        }
+        .header-links a:hover { border-color: #e50914; color: #fff; }
+
+        .contenedor { max-width: 1020px; margin: 30px auto; padding: 0 20px; }
+
+        .alerta {
+            padding: 13px 18px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            font-weight: 600;
+            font-size: 0.92rem;
+        }
+        .alerta.success { background-color: #14532d; border: 1px solid #22c55e; color: #dcfce7; }
+        .alerta.error { background-color: #7f1d1d; border: 1px solid #ef4444; color: #fecaca; }
+        .alerta.info { background-color: #1e3a8a; border: 1px solid #3b82f6; color: #dbeafe; }
+
+        .titulo-pagina {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 14px;
+            margin-bottom: 22px;
+        }
+        .titulo-pagina h2 { margin: 0; font-size: 1.55rem; }
+
+        .resumen-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+        .stat-card {
+            background-color: #161b26;
+            border: 1px solid #262f40;
+            border-radius: 12px;
+            padding: 16px 20px;
+        }
+        .stat-card small { color: #94a3b8; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.5px; }
+        .stat-card strong { display: block; font-size: 1.55rem; margin-top: 6px; color: #f8fafc; }
+
+        .filtros {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 22px;
+            flex-wrap: wrap;
+        }
+        .filtro-btn {
+            padding: 8px 16px;
+            border-radius: 8px;
+            border: 1px solid #334155;
+            background-color: #161b26;
+            color: #cbd5e1;
+            text-decoration: none;
+            font-size: 0.88rem;
+            font-weight: 600;
+        }
+        .filtro-btn:hover { border-color: #e50914; color: #fff; }
+        .filtro-btn.activo { background-color: #e50914; border-color: #e50914; color: #ffffff; }
+
+        .boleto-card {
+            background-color: #161b26;
+            border: 1px solid #262f40;
+            border-radius: 14px;
+            margin-bottom: 22px;
+            overflow: hidden;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
+        }
+        .boleto-superior {
+            display: grid;
+            grid-template-columns: 115px 1fr 185px;
+        }
+        @media (max-width: 760px) {
+            .boleto-superior { grid-template-columns: 1fr; }
+        }
+        .boleto-poster {
+            width: 100%;
+            height: 100%;
+            min-height: 175px;
+            object-fit: cover;
+            background-color: #1e293b;
+            display: block;
+        }
+        .boleto-cuerpo {
+            padding: 18px 22px;
+            border-right: 2px dashed #334155;
+        }
+        .boleto-top-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 10px;
+            margin-bottom: 12px;
+            flex-wrap: wrap;
+        }
+        .boleto-top-row h3 { margin: 0; font-size: 1.22rem; color: #ffffff; }
+        .badges-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+        .badge-clasif {
+            background-color: #e50914;
+            color: #fff;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-weight: bold;
+            font-size: 0.8rem;
+        }
+        .folio-pill {
+            background-color: #0f172a;
+            border: 1px solid #334155;
+            color: #f8fafc;
+            font-weight: bold;
+            font-size: 0.84rem;
+            padding: 4px 10px;
+            border-radius: 6px;
+        }
+        .estado-pill {
+            font-size: 0.76rem;
+            font-weight: bold;
+            padding: 4px 10px;
+            border-radius: 999px;
+            letter-spacing: 0.4px;
+        }
+        .estado-vigente { background-color: #16a34a; color: #ffffff; }
+        .estado-pasado { background-color: #334155; color: #cbd5e1; }
+
+        .datos-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            margin-top: 12px;
+        }
+        @media (max-width: 540px) {
+            .datos-grid { grid-template-columns: repeat(2, 1fr); }
+        }
+        .dato-item small {
+            display: block;
+            font-size: 0.73rem;
+            color: #94a3b8;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+        }
+        .dato-item strong { font-size: 0.96rem; color: #f8fafc; }
+
+        .boleto-qr {
+            padding: 16px;
+            background-color: #0f1117;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            gap: 7px;
+        }
+        .boleto-qr span { font-size: 0.78rem; color: #94a3b8; font-family: monospace; }
+
+        .boleto-acciones {
+            background-color: #0f1117;
+            border-top: 1px solid #262f40;
+            padding: 12px 22px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+        .desglose-mini { font-size: 0.82rem; color: #94a3b8; }
+        .botones-gestion { display: flex; gap: 10px; flex-wrap: wrap; }
+        .btn-accion {
+            padding: 8px 14px;
+            border-radius: 7px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            cursor: pointer;
+            text-decoration: none;
+            border: 1px solid transparent;
+            display: inline-block;
+        }
+        .btn-cambiar { background-color: #2563eb; color: #ffffff; }
+        .btn-cambiar:hover { background-color: #1d4ed8; }
+        .btn-imprimir-uno { background-color: #1e293b; border-color: #334155; color: #e2e8f0; }
+        .btn-imprimir-uno:hover { border-color: #60a5fa; color: #ffffff; }
+        .btn-cancelar { background-color: #7f1d1d; border-color: #ef4444; color: #fecaca; }
+        .btn-cancelar:hover { background-color: #dc2626; color: #ffffff; }
+
+        .vacio-box {
+            background-color: #161b26;
+            border: 1px solid #262f40;
+            border-radius: 14px;
+            padding: 40px 24px;
+            text-align: center;
+        }
+        .vacio-box p { color: #94a3b8; margin-bottom: 18px; }
+        .btn-cartelera {
+            display: inline-block;
+            background-color: #e50914;
+            color: #ffffff;
+            text-decoration: none;
+            padding: 11px 22px;
+            border-radius: 8px;
+            font-weight: 600;
+        }
+
+        @media print {
+            body { background-color: #ffffff; color: #000000; }
+            header, .resumen-grid, .filtros, .boleto-acciones, .alerta, .titulo-pagina { display: none !important; }
+            body.imprimiendo-uno .boleto-card:not(.imprimir-objetivo) { display: none !important; }
+            .boleto-card, .boleto-qr {
+                background-color: #ffffff !important;
+                color: #000000 !important;
+                border-color: #cbd5e1 !important;
+                box-shadow: none !important;
+            }
+            .dato-item strong, .boleto-top-row h3, .folio-pill { color: #000000 !important; }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1><a href="{% url 'cartelera' %}">{% include 'peliculas/_logo.html' %}</a></h1>
+        <div class="header-links">
+            <span>Hola, <strong>{{ cliente.nombre }}</strong></span>
+            <a href="{% url 'cartelera' %}">Cartelera</a>
+            <a href="{% url 'logout_cliente' %}">Cerrar sesión</a>
+        </div>
+    </header>
+
+    <main class="contenedor">
+        {% if messages %}
+            {% for message in messages %}
+                <div class="alerta {{ message.tags }}">{{ message }}</div>
+            {% endfor %}
+        {% endif %}
+
+        <div class="titulo-pagina">
+            <h2>Mis Boletos y Reservaciones</h2>
+            <a href="{% url 'cartelera' %}" class="btn-cartelera">+ Comprar nuevos boletos</a>
+        </div>
+
+        <div class="resumen-grid">
+            <div class="stat-card">
+                <small>Boletos adquiridos</small>
+                <strong>{{ total_boletos }}</strong>
+            </div>
+            <div class="stat-card">
+                <small>Funciones próximas</small>
+                <strong style="color: #4ade80;">{{ total_vigentes }}</strong>
+            </div>
+            <div class="stat-card">
+                <small>Historial pasado</small>
+                <strong style="color: #94a3b8;">{{ total_pasados }}</strong>
+            </div>
+            <div class="stat-card">
+                <small>Total acumulado</small>
+                <strong>${{ total_invertido }} MXN</strong>
+            </div>
+        </div>
+
+        <div class="filtros">
+            <a href="?filtro=todos" class="filtro-btn {% if filtro == 'todos' %}activo{% endif %}">
+                Todos ({{ total_boletos }})
+            </a>
+            <a href="?filtro=vigentes" class="filtro-btn {% if filtro == 'vigentes' %}activo{% endif %}">
+                Funciones próximas ({{ total_vigentes }})
+            </a>
+            <a href="?filtro=pasados" class="filtro-btn {% if filtro == 'pasados' %}activo{% endif %}">
+                Historial ({{ total_pasados }})
+            </a>
+        </div>
+
+        {% for b in boletos %}
+            <article class="boleto-card" id="boleto-{{ b.id }}">
+                <div class="boleto-superior">
+                    {% if b.imagen_url %}
+                        <img class="boleto-poster" src="{{ b.imagen_url }}" alt="{{ b.pelicula }}">
+                    {% else %}
+                        <div class="boleto-poster"></div>
+                    {% endif %}
+
+                    <div class="boleto-cuerpo">
+                        <div class="boleto-top-row">
+                            <div>
+                                <h3>{{ b.pelicula }}</h3>
+                                <div style="margin-top: 6px;">
+                                    <span class="badge-clasif">{{ b.clasificacion }}</span>
+                                    <span style="color: #94a3b8; font-size: 0.85rem;">{{ b.duracion }} min • {{ b.tipo_boleto }}</span>
+                                </div>
+                            </div>
+                            <div class="badges-row">
+                                <span class="folio-pill">Folio {{ b.folio }}</span>
+                                {% if b.vigente %}
+                                    <span class="estado-pill estado-vigente">VIGENTE</span>
+                                {% else %}
+                                    <span class="estado-pill estado-pasado">FINALIZADA</span>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <div class="datos-grid">
+                            <div class="dato-item">
+                                <small>Sala</small>
+                                <strong>Sala {{ b.sala }}</strong>
+                            </div>
+                            <div class="dato-item">
+                                <small>Fila / Asiento</small>
+                                <strong style="color: #4ade80;">Fila {{ b.fila }} - Asiento {{ b.asiento }}</strong>
+                            </div>
+                            <div class="dato-item">
+                                <small>Total pagado</small>
+                                <strong>${{ b.precio }} MXN</strong>
+                            </div>
+                            <div class="dato-item">
+                                <small>Fecha de función</small>
+                                <strong>{{ b.fecha_dt|date:"d/m/Y" }}</strong>
+                            </div>
+                            <div class="dato-item">
+                                <small>Hora</small>
+                                <strong>{{ b.fecha_dt|time:"H:i" }} hs</strong>
+                            </div>
+                            <div class="dato-item">
+                                <small>Titular</small>
+                                <strong>{{ cliente.nombre }}</strong>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="boleto-qr">
+                        <strong style="font-size: 0.74rem; letter-spacing: 1px; color: #e50914;">CINE STAR'S</strong>
+                        <svg viewBox="0 0 11 11" width="88" height="88" style="background:#ffffff; border-radius:6px; display:block;">
+                            {% for rx, ry in b.qr_rects %}
+                                <rect x="{{ rx }}" y="{{ ry }}" width="1" height="1" fill="#0f172a"/>
+                            {% endfor %}
+                        </svg>
+                        <span>SALA {{ b.sala }} • {{ b.folio }}</span>
+                    </div>
+                </div>
+
+                <div class="boleto-acciones">
+                    <span class="desglose-mini">
+                        Desglose: Subtotal ${{ b.subtotal }} + IVA (16%) ${{ b.iva }} = <strong>${{ b.precio }} MXN</strong>
+                    </span>
+
+                    <div class="botones-gestion">
+                        <button type="button" class="btn-accion btn-imprimir-uno" onclick="imprimirBoleto('boleto-{{ b.id }}')">
+                            Imprimir boleto
+                        </button>
+
+                        {% if b.vigente %}
+                            <a href="{% url 'cambiar_asiento_boleto' b.id %}" class="btn-accion btn-cambiar">
+                                Cambiar asiento
+                            </a>
+                            <form method="POST" action="{% url 'cancelar_boleto' b.id %}" style="margin:0;"
+                                  onsubmit="return confirm('¿Seguro que deseas cancelar el boleto {{ b.folio }} ({{ b.pelicula }}, Asiento {{ b.asiento }})? El lugar quedará disponible nuevamente.');">
+                                {% csrf_token %}
+                                <button type="submit" class="btn-accion btn-cancelar">Cancelar boleto</button>
+                            </form>
+                        {% endif %}
+                    </div>
+                </div>
+            </article>
+        {% empty %}
+            <div class="vacio-box">
+                <h3>No tienes boletos en esta sección</h3>
+                <p>Explora la cartelera de Cine Star's, elige tu función favorita y reserva tus lugares.</p>
+                <a href="{% url 'cartelera' %}" class="btn-cartelera">Ir a la cartelera</a>
+            </div>
+        {% endfor %}
+    </main>
+
+    <script>
+        function imprimirBoleto(cardId) {
+            const card = document.getElementById(cardId);
+            if (!card) return;
+            document.body.classList.add('imprimiendo-uno');
+            card.classList.add('imprimir-objetivo');
+            window.print();
+            setTimeout(() => {
+                document.body.classList.remove('imprimiendo-uno');
+                card.classList.remove('imprimir-objetivo');
+            }, 300);
+        }
+    </script>
+</body>
+</html>

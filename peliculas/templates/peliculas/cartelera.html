@@ -3,8 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Cartelera de Cine</title>
-    <style>
+<title>Cine Star's - Cartelera</title>    <style>
         body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #0f1117; color: #f1f5f9; margin: 0; }
         header {
             background-color: #161b26;
@@ -125,7 +124,7 @@
 </head>
 <body>
     <header>
-        <h1><a href="{% url 'cartelera' %}">Cartelera</a></h1>
+        <h1><a href="{% url 'cartelera' %}">{% include 'peliculas/_logo.html' %}</a></h1>
         <div class="header-acciones">
             <form method="GET" action="{% url 'cartelera' %}" class="buscador">
                 <input type="text" name="q" value="{{ q }}" placeholder="Buscar película por título...">
@@ -136,6 +135,7 @@
             </form>
             <div class="usuario-info">
                 <span>Hola, <strong>{{ cliente.nombre }}</strong></span>
+                <a href="{% url 'mis_boletos' %}" class="btn-secundario">Mis boletos</a>
                 <a href="{% url 'logout_cliente' %}" class="btn-secundario">Cerrar sesión</a>
             </div>
         </div>

@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{{ pelicula.titulo }} - Compra de Boletos</title>
+<title>{{ pelicula.titulo }} - Cine Star's</title>
     <style>
         * { box-sizing: border-box; }
         body {
@@ -22,8 +22,8 @@
             flex-wrap: wrap;
             gap: 12px;
         }
-       header h1 { margin: 0; font-size: 1.6rem; }
-        header h1 a { color: #e50914; text-decoration: none; }
+        header h1 { margin: 0; font-size: 1.45rem; }
+        header h1 a { color: #e50914; text-decoration: none; transition: opacity 0.15s; }
         header h1 a:hover { opacity: 0.85; }
         .header-links { display: flex; align-items: center; gap: 12px; font-size: 0.9rem; }
         .header-links a {
@@ -217,7 +217,7 @@
         .dot { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
         .aviso-cupo { margin-top: 12px; font-size: 0.86rem; color: #fbbf24; min-height: 20px; }
 
-        .resumen-linea { display: flex; justify-content: space-between; margin-bottom: 10px; font-size: 0.92rem; gap: 8px; }
+        .resumen-linea { display: flex; justify-content: space-between; margin-bottom: 10px; font-size: 0.92rem; gap: 10px; }
         .resumen-linea span:first-child { color: #94a3b8; }
         .resumen-linea strong { text-align: right; }
         .total-panel {
@@ -247,47 +247,335 @@
         }
         .btn-pagar:disabled { background-color: #334155; color: #64748b; cursor: not-allowed; }
 
-        .comprobante {
-            max-width: 620px;
-            margin: 40px auto;
-            background-color: #161b26;
-            border: 1px solid #22c55e;
-            border-radius: 14px;
-            padding: 28px;
+        .resultado-compra {
+            max-width: 960px;
+            margin: 32px auto;
+            padding: 0 20px;
         }
-        .comprobante h2 { color: #4ade80; margin-top: 0; }
-        .comprobante-datos {
-            background-color: #0f1117;
-            border-radius: 8px;
+        .banner-confirmacion {
+            background-color: #14532d;
+            border: 1px solid #22c55e;
+            color: #dcfce7;
+            padding: 16px 22px;
+            border-radius: 12px;
+            margin-bottom: 26px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+        .banner-confirmacion h2 { margin: 0; font-size: 1.25rem; color: #86efac; }
+        .seccion-bloque-titulo {
+            font-size: 1.15rem;
+            color: #f8fafc;
+            margin: 0 0 14px 0;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .boleto-ticket {
+            background-color: #161b26;
+            border: 1px solid #334155;
+            border-radius: 14px;
+            display: grid;
+            grid-template-columns: 110px 1fr 190px;
+            overflow: hidden;
+            margin-bottom: 18px;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
+        }
+        @media (max-width: 720px) {
+            .boleto-ticket { grid-template-columns: 1fr; }
+        }
+        .boleto-poster {
+            width: 100%;
+            height: 100%;
+            min-height: 170px;
+            object-fit: cover;
+            background-color: #1e293b;
+            display: block;
+        }
+        .boleto-cuerpo {
+            padding: 18px 22px;
+            border-right: 2px dashed #334155;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+        .boleto-encabezado {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+        .boleto-encabezado h3 { margin: 0; font-size: 1.22rem; color: #ffffff; }
+        .boleto-folio-pill {
+            background-color: #e50914;
+            color: #ffffff;
+            font-weight: bold;
+            font-size: 0.85rem;
+            padding: 4px 10px;
+            border-radius: 6px;
+            white-space: nowrap;
+        }
+        .boleto-grid-datos {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            margin-top: 8px;
+        }
+        .boleto-dato small {
+            display: block;
+            font-size: 0.74rem;
+            color: #94a3b8;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+        }
+        .boleto-dato strong {
+            font-size: 0.98rem;
+            color: #f8fafc;
+        }
+        .boleto-talon-qr {
             padding: 16px;
-            margin: 18px 0;
+            background-color: #0f1117;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            gap: 8px;
+        }
+        .boleto-talon-qr span {
+            font-size: 0.78rem;
+            color: #94a3b8;
+            font-family: monospace;
+        }
+
+        .recibo-card {
+            background-color: #161b26;
+            border: 1px solid #262f40;
+            border-radius: 14px;
+            padding: 26px;
+            margin-top: 26px;
+        }
+        .recibo-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #262f40;
+            padding-bottom: 14px;
+            margin-bottom: 18px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .recibo-header h3 { margin: 0; font-size: 1.2rem; color: #f8fafc; }
+        .estado-pagado {
+            background-color: #16a34a;
+            color: #ffffff;
+            font-size: 0.8rem;
+            font-weight: bold;
+            padding: 4px 12px;
+            border-radius: 999px;
+            letter-spacing: 0.5px;
+        }
+        .recibo-columnas {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 24px;
+        }
+        @media (max-width: 720px) {
+            .recibo-columnas { grid-template-columns: 1fr; }
+        }
+        .recibo-subbloque {
+            background-color: #0f1117;
+            border: 1px solid #262f40;
+            border-radius: 10px;
+            padding: 16px;
+        }
+        .recibo-subbloque h4 {
+            margin: 0 0 12px 0;
+            font-size: 0.88rem;
+            text-transform: uppercase;
+            color: #94a3b8;
+            letter-spacing: 0.5px;
+        }
+        .recibo-total-final {
+            border-top: 1px solid #334155;
+            padding-top: 10px;
+            margin-top: 10px;
+            font-size: 1.12rem;
+            color: #4ade80;
+        }
+        .acciones-postcompra {
+            display: flex;
+            gap: 14px;
+            margin-top: 24px;
+            flex-wrap: wrap;
+        }
+        .btn-imprimir {
+            background-color: #2563eb;
+            color: #ffffff;
+            border: none;
+            padding: 12px 22px;
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: 0.95rem;
+            cursor: pointer;
+        }
+        .btn-imprimir:hover { background-color: #1d4ed8; }
+        .btn-volver {
+            background-color: #e50914;
+            color: #ffffff;
+            text-decoration: none;
+            padding: 12px 22px;
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: 0.95rem;
+            display: inline-block;
+        }
+        .btn-volver:hover { background-color: #b80710; }
+
+        @media print {
+            .logo-texto-principal { color: #000000 !important; }
+            body { background-color: #ffffff; color: #000000; }
+            header, .acciones-postcompra, .banner-confirmacion { display: none !important; }
+            .boleto-ticket, .recibo-card, .recibo-subbloque, .boleto-talon-qr {
+                background-color: #ffffff !important;
+                color: #000000 !important;
+                border-color: #cbd5e1 !important;
+                box-shadow: none !important;
+            }
+            .boleto-dato strong, .boleto-encabezado h3, .recibo-header h3, .resumen-linea strong {
+                color: #000000 !important;
+            }
         }
     </style>
 </head>
 <body>
-   <header>
-<h1><a href="{% url 'cartelera' %}">Cartelera</a></h1>        <div class="header-links">
+    <header>
+<h1><a href="{% url 'cartelera' %}">{% include 'peliculas/_logo.html' %}</a></h1>
+        <div class="header-links">
             <span>{{ cliente.nombre }}</span>
             <a href="{% url 'cartelera' %}">Volver a la cartelera</a>
             <a href="{% url 'logout_cliente' %}">Cerrar sesión</a>
         </div>
     </header>
 
-    {% if comprobante %}
-        <div class="comprobante">
-            <h2>Pago confirmado y boletos emitidos</h2>
-            <p>Tu compra quedó registrada a nombre de <strong>{{ comprobante.cliente }}</strong>.</p>
-            <div class="comprobante-datos">
-                <div class="resumen-linea"><span>Folios:</span><strong>{{ comprobante.folios }}</strong></div>
-                <div class="resumen-linea"><span>Titular:</span><strong>{{ comprobante.cliente }} ({{ comprobante.correo }})</strong></div>
-                <div class="resumen-linea"><span>Película:</span><strong>{{ comprobante.pelicula }}</strong></div>
-                <div class="resumen-linea"><span>Fecha:</span><strong>{{ comprobante.fecha|date:"d/m/Y" }}</strong></div>
-                <div class="resumen-linea"><span>Hora:</span><strong>{{ comprobante.hora|time:"H:i" }} hs</strong></div>
-                <div class="resumen-linea"><span>Asientos:</span><strong style="color:#4ade80;">{{ comprobante.asientos }}</strong></div>
-                <div class="resumen-linea"><span>Método de pago:</span><strong>{{ comprobante.metodo_pago }}</strong></div>
-                <div class="resumen-linea"><span>Total pagado:</span><strong>${{ comprobante.total }} MXN</strong></div>
+    {% if recibo and boletos_emitidos %}
+        <div class="resultado-compra">
+            <div class="banner-confirmacion">
+                <h2>¡Compra confirmada! Tus boletos están listos</h2>
+                <span>Referencia: <strong>{{ recibo.referencia }}</strong></span>
             </div>
-            <a href="/" style="display:inline-block; background:#e50914; color:#fff; text-decoration:none; padding:11px 20px; border-radius:8px; font-weight:600;">Regresar a la cartelera</a>
+
+            <h3 class="seccion-bloque-titulo">1. Boletos emitidos ({{ boletos_emitidos|length }})</h3>
+            {% for b in boletos_emitidos %}
+                <div class="boleto-ticket">
+                    {% if b.imagen_url %}
+                        <img class="boleto-poster" src="{{ b.imagen_url }}" alt="{{ b.pelicula }}">
+                    {% else %}
+                        <div class="boleto-poster"></div>
+                    {% endif %}
+
+                    <div class="boleto-cuerpo">
+                        <div class="boleto-encabezado">
+                            <div>
+                                <h3>{{ b.pelicula }}</h3>
+                                <div style="margin-top:6px;">
+                                    <span class="badge">{{ b.clasificacion }}</span>
+                                    <span style="color:#94a3b8; font-size:0.85rem;">{{ b.duracion }} min • {{ b.tipo_boleto }}</span>
+                                </div>
+                            </div>
+                            <span class="boleto-folio-pill">Folio {{ b.folio }}</span>
+                        </div>
+
+                        <div class="boleto-grid-datos">
+                            <div class="boleto-dato">
+                                <small>Sala</small>
+                                <strong>Sala {{ b.sala }}</strong>
+                            </div>
+                            <div class="boleto-dato">
+                                <small>Fila / Asiento</small>
+                                <strong style="color:#4ade80;">Fila {{ b.fila }} - Asiento {{ b.asiento }}</strong>
+                            </div>
+                            <div class="boleto-dato">
+                                <small>Importe</small>
+                                <strong>${{ b.precio }} MXN</strong>
+                            </div>
+                            <div class="boleto-dato">
+                                <small>Fecha de función</small>
+                                <strong>{{ b.fecha|date:"d/m/Y" }}</strong>
+                            </div>
+                            <div class="boleto-dato">
+                                <small>Hora</small>
+                                <strong>{{ b.hora|time:"H:i" }} hs</strong>
+                            </div>
+                            <div class="boleto-dato">
+                                <small>Titular</small>
+                                <strong>{{ recibo.cliente }}</strong>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="boleto-talon-qr">
+                        <strong style="font-size: 0.75rem; letter-spacing: 1px; color: #e50914;">CINE STAR'S</strong>
+                        <svg viewBox="0 0 11 11" width="92" height="92" style="background:#ffffff; border-radius:6px; display:block;">
+                            {% for rx, ry in b.qr_rects %}
+                                <rect x="{{ rx }}" y="{{ ry }}" width="1" height="1" fill="#0f172a"/>
+                            {% endfor %}
+                        </svg>
+                        <span>SALA {{ b.sala }} • {{ b.folio }}</span>
+                        <small style="color:#64748b; font-size:0.72rem;">Presenta este pase en acceso</small>
+                    </div>
+                </div>
+            {% endfor %}
+
+            <div class="recibo-card">
+                <div class="recibo-header">
+                    <div>
+                        <div style="margin-bottom: 8px;">{% include 'peliculas/_logo.html' %}</div>
+                        <h3>2. Recibo de compra y desglose de información</h3>
+                        <small style="color:#94a3b8;">Emitido el {{ recibo.fecha_emision|date:"d/m/Y H:i" }} hs • Operación {{ recibo.referencia }}</small>
+                    </div>
+                    <span class="estado-pagado">PAGADO</span>
+                </div>
+
+                <div class="recibo-columnas">
+                    <div class="recibo-subbloque">
+                        <h4>Datos de la operación y cliente</h4>
+                        <div class="resumen-linea"><span>Cliente:</span><strong>{{ recibo.cliente }}</strong></div>
+                        <div class="resumen-linea"><span>Correo electrónico:</span><strong>{{ recibo.correo }}</strong></div>
+                        <div class="resumen-linea"><span>Película:</span><strong>{{ recibo.pelicula }}</strong></div>
+                        <div class="resumen-linea"><span>Sala asignada:</span><strong>Sala {{ recibo.sala }}</strong></div>
+                        <div class="resumen-linea"><span>Fecha y hora:</span><strong>{{ recibo.fecha_funcion|date:"d/m/Y" }} • {{ recibo.hora_funcion|time:"H:i" }} hs</strong></div>
+                        <div class="resumen-linea"><span>Lugares adquiridos:</span><strong>{{ recibo.asientos }}</strong></div>
+                        <div class="resumen-linea"><span>Folios incluidos:</span><strong>{{ recibo.folios }}</strong></div>
+                    </div>
+
+                    <div class="recibo-subbloque">
+                        <h4>Desglose de pago</h4>
+                        <div class="resumen-linea">
+                            <span>Concepto ({{ recibo.cantidad }} × {{ recibo.tipo_boleto }}):</span>
+                            <strong>${{ recibo.precio_unitario }} c/u</strong>
+                        </div>
+                        <div class="resumen-linea"><span>Subtotal (base):</span><strong>${{ recibo.subtotal }} MXN</strong></div>
+                        <div class="resumen-linea"><span>IVA trasladado (16%):</span><strong>${{ recibo.iva }} MXN</strong></div>
+                        <div class="resumen-linea"><span>Cargo por servicio en línea:</span><strong>$0.00 MXN</strong></div>
+                        <div class="resumen-linea"><span>Método de pago:</span><strong>{{ recibo.metodo_pago }}</strong></div>
+                        <div class="resumen-linea recibo-total-final">
+                            <span>Total pagado:</span>
+                            <strong>${{ recibo.total }} MXN</strong>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="acciones-postcompra">
+                <button type="button" class="btn-imprimir" onclick="window.print()">Imprimir o guardar PDF</button>
+                <a href="{% url 'cartelera' %}" class="btn-volver">Regresar a la cartelera</a>
+            </div>
         </div>
     {% else %}
         {% if mensaje_error %}
@@ -441,7 +729,7 @@
                         <div id="datos-tarjeta">
                             <div class="grupo-campo">
                                 <label>Número de tarjeta</label>
-                                <input type="text" class="campo-input" maxlength="19" placeholder="0000 0000 0000 0000">
+                                <input type="text" name="numero_tarjeta" class="campo-input" maxlength="19" placeholder="0000 0000 0000 0000">
                             </div>
                             <div class="fila-tarjeta">
                                 <div class="grupo-campo">

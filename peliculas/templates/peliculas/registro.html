@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Crear Cuenta - Cartelera</title>
+    <title>Crear Cuenta - Cine Star's</title>
     <style>
         * { box-sizing: border-box; }
         body {
@@ -25,7 +25,11 @@
             border-radius: 14px;
             padding: 32px;
         }
-        h1 { margin: 0 0 8px 0; font-size: 1.6rem; color: #e50914; text-align: center; }
+        .logo-wrapper {
+            text-align: center;
+            margin-bottom: 18px;
+        }
+        h1 { margin: 0 0 8px 0; font-size: 1.5rem; color: #f8fafc; text-align: center; }
         p.sub { margin: 0 0 24px 0; text-align: center; color: #94a3b8; font-size: 0.9rem; }
         .alerta-err {
             background-color: #7f1d1d;
@@ -68,6 +72,9 @@
 </head>
 <body>
     <div class="card">
+        <div class="logo-wrapper">
+            {% include 'peliculas/_logo.html' %}
+        </div>
         <h1>Crear Cuenta</h1>
         <p class="sub">Regístrate para acceder a la cartelera y reservar tus lugares</p>
 

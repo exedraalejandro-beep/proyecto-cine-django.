@@ -2,6 +2,7 @@ from datetime import datetime, date
 from decimal import Decimal, ROUND_HALF_UP
 from functools import wraps
 from django.conf import settings
+from django.contrib import messages
 from django.contrib.auth.hashers import make_password, check_password
 from django.db import transaction
 from django.shortcuts import render, redirect, get_object_or_404
@@ -35,14 +36,12 @@ def _formatear_fecha_es(fecha_obj):
 def _generar_qr_rects(folio_id, sala_num, asiento_num):
     """Genera coordenadas (x, y) deterministas para dibujar un código QR SVG único por boleto."""
     rects = set()
-    # Patrones de posición en las 3 esquinas (3x3)
     for ox, oy in [(1, 1), (7, 1), (1, 7)]:
         for dx in range(3):
             for dy in range(3):
                 if dx in (0, 2) or dy in (0, 2) or (dx == 1 and dy == 1):
                     rects.add((ox + dx, oy + dy))
 
-    # Módulos internos únicos según folio, sala y asiento
     semilla = (folio_id * 37) + (sala_num * 17) + (asiento_num * 13)
     for x in range(1, 10):
         for y in range(1, 10):
@@ -59,6 +58,30 @@ def _generar_qr_rects(folio_id, sala_num, asiento_num):
 
     return sorted(rects)
 
+
+def _fecha_funcion_aware(horario):
+    dt = datetime.combine(horario.fecha, horario.hora_inicio)
+    if settings.USE_TZ and timezone.is_naive(dt):
+        return timezone.make_aware(dt)
+    return dt
+
+
+def _es_funcion_vigente(fecha_funcion):
+    ahora = timezone.now()
+    if timezone.is_naive(fecha_funcion) and timezone.is_aware(ahora):
+        ahora = timezone.make_naive(ahora)
+    elif timezone.is_aware(fecha_funcion) and timezone.is_naive(ahora):
+        fecha_funcion = timezone.make_naive(fecha_funcion)
+    return fecha_funcion > ahora
+
+
+def _fecha_local_display(fecha_funcion):
+    if settings.USE_TZ and timezone.is_aware(fecha_funcion):
+        return timezone.localtime(fecha_funcion)
+    return fecha_funcion
+
+
+# --- AUTENTICACIÓN DE CLIENTES ---
 
 def _obtener_cliente_actual(request):
     cliente_id = request.session.get('cliente_id')
@@ -154,6 +177,8 @@ def logout_cliente(request):
     return redirect('login_cliente')
 
 
+# --- CARTELERA Y COMPRA DE BOLETOS (CLIENTE) ---
+
 @cliente_login_required
 def cartelera(request):
     hoy = timezone.localdate()
@@ -196,13 +221,6 @@ def cartelera(request):
     })
 
 
-def _fecha_funcion_aware(horario):
-    dt = datetime.combine(horario.fecha, horario.hora_inicio)
-    if settings.USE_TZ and timezone.is_naive(dt):
-        return timezone.make_aware(dt)
-    return dt
-
-
 @cliente_login_required
 def comprar_boletos(request, pelicula_id):
     cliente = request.cliente_actual
@@ -223,14 +241,16 @@ def comprar_boletos(request, pelicula_id):
 
     fechas_unicas = sorted({h.fecha for h in todos_horarios})
 
-    horario_id_param = request.GET.get('horario_id') or request.POST.get('horario_id')
+    horario_id_param = request.POST.get('horario_id') or request.GET.get('horario_id')
     fecha_param = request.GET.get('fecha')
 
     horario_activo = None
     fecha_activa = None
 
     if horario_id_param:
-        horario_activo = todos_horarios.filter(pk=horario_id_param).first()
+        horario_activo = Horarios.objects.filter(
+            pk=horario_id_param, id_pelicula=pelicula
+        ).select_related('id_sala').first()
         if horario_activo:
             fecha_activa = horario_activo.fecha
 
@@ -267,109 +287,112 @@ def comprar_boletos(request, pelicula_id):
     boletos_emitidos = []
     recibo = None
 
-    if request.method == 'POST' and horario_activo:
-        asientos_ids = request.POST.getlist('asientos')
-        precio_str = request.POST.get('precio_unitario', '80.00')
-        metodo_pago = request.POST.get('metodo_pago', 'Tarjeta de crédito o débito')
-        numero_tarjeta = request.POST.get('numero_tarjeta', '')
-
-        try:
-            cantidad_solicitada = int(request.POST.get('cantidad_boletos', '0'))
-        except ValueError:
-            cantidad_solicitada = 0
-
-        try:
-            precio_unitario = Decimal(precio_str).quantize(Decimal('0.01'))
-        except Exception:
-            precio_unitario = Decimal('80.00')
-
-        tipo_boleto_nombre = TARIFAS_BOLETO.get(precio_unitario, 'Boleto Adulto')
-
-        if cantidad_solicitada <= 0 or len(asientos_ids) != cantidad_solicitada:
-            mensaje_error = f"Debes seleccionar exactamente {cantidad_solicitada} asiento(s) disponible(s) en el mapa."
+    if request.method == 'POST':
+        if not horario_activo:
+            mensaje_error = "No se encontró el horario de la función. Selecciona nuevamente la fecha y hora."
         else:
-            fecha_func = _fecha_funcion_aware(horario_activo)
+            asientos_ids = request.POST.getlist('asientos')
+            precio_str = request.POST.get('precio_unitario', '80.00')
+            metodo_pago = request.POST.get('metodo_pago', 'Tarjeta de crédito o débito')
+            numero_tarjeta = request.POST.get('numero_tarjeta', '')
 
-            with transaction.atomic():
-                ocupados_actuales = set(
-                    Boleto.objects.filter(
-                        id_pelicula=pelicula,
-                        fecha_funcion=fecha_func,
-                        id_asiento_id__in=asientos_ids
-                    ).values_list('id_asiento_id', flat=True)
-                )
+            try:
+                cantidad_solicitada = int(request.POST.get('cantidad_boletos', '0'))
+            except ValueError:
+                cantidad_solicitada = 0
 
-                if ocupados_actuales:
-                    mensaje_error = "Uno o más asientos que elegiste acaban de ser ocupados. Selecciona otros lugares disponibles."
-                else:
-                    asientos_objs = Asiento.objects.filter(
-                        id_sala=horario_activo.id_sala,
-                        id__in=asientos_ids
-                    ).order_by('numero')
+            try:
+                precio_unitario = Decimal(precio_str).quantize(Decimal('0.01'))
+            except Exception:
+                precio_unitario = Decimal('80.00')
 
-                    sala_num = horario_activo.id_sala.numero_sala
-                    folios_ids = []
-                    asientos_etiquetas = []
+            tipo_boleto_nombre = TARIFAS_BOLETO.get(precio_unitario, 'Boleto Adulto')
 
-                    for a in asientos_objs:
-                        boleto = Boleto.objects.create(
-                            precio=precio_unitario,
-                            fecha_funcion=fecha_func,
-                            id_cliente=cliente,
+            if cantidad_solicitada <= 0 or len(asientos_ids) != cantidad_solicitada:
+                mensaje_error = f"Debes seleccionar exactamente {cantidad_solicitada} asiento(s) disponible(s) en el mapa."
+            else:
+                fecha_func = _fecha_funcion_aware(horario_activo)
+
+                with transaction.atomic():
+                    ocupados_actuales = set(
+                        Boleto.objects.filter(
                             id_pelicula=pelicula,
-                            id_asiento=a
-                        )
-                        fila_letra = chr(65 + ((a.numero - 1) // 10))
-                        folio_formateado = f"#{boleto.id:04d}"
-                        folios_ids.append(boleto.id)
-                        asientos_etiquetas.append(f"Fila {fila_letra} - Asiento {a.numero}")
+                            fecha_funcion=fecha_func,
+                            id_asiento_id__in=asientos_ids
+                        ).values_list('id_asiento_id', flat=True)
+                    )
 
-                        boletos_emitidos.append({
-                            'folio': folio_formateado,
-                            'pelicula': pelicula.titulo,
-                            'clasificacion': pelicula.clasificacion,
-                            'duracion': pelicula.duracion_minutos,
-                            'imagen_url': pelicula.imagen.url if pelicula.imagen else '',
-                            'sala': sala_num,
-                            'fila': fila_letra,
-                            'asiento': a.numero,
-                            'fecha': horario_activo.fecha,
-                            'hora': horario_activo.hora_inicio,
-                            'tipo_boleto': tipo_boleto_nombre,
-                            'precio': f"{precio_unitario:.2f}",
-                            'qr_rects': _generar_qr_rects(boleto.id, sala_num, a.numero),
-                        })
-
-                    ahora_local = timezone.localtime()
-                    total_pagado = (precio_unitario * len(folios_ids)).quantize(Decimal('0.01'))
-                    subtotal = (total_pagado / Decimal('1.16')).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
-                    iva = (total_pagado - subtotal).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
-
-                    digitos_tarjeta = ''.join(c for c in numero_tarjeta if c.isdigit())
-                    if metodo_pago == 'Tarjeta de crédito o débito' and len(digitos_tarjeta) >= 4:
-                        detalle_pago = f"{metodo_pago} (•••• {digitos_tarjeta[-4:]})"
+                    if ocupados_actuales:
+                        mensaje_error = "Uno o más asientos que elegiste acaban de ser ocupados. Selecciona otros lugares disponibles."
                     else:
-                        detalle_pago = metodo_pago
+                        asientos_objs = Asiento.objects.filter(
+                            id_sala=horario_activo.id_sala,
+                            id__in=asientos_ids
+                        ).order_by('numero')
 
-                    recibo = {
-                        'referencia': f"OP-{ahora_local.strftime('%Y%m%d')}-{folios_ids[0]:04d}",
-                        'fecha_emision': ahora_local,
-                        'cliente': cliente.nombre,
-                        'correo': cliente.correo,
-                        'pelicula': pelicula.titulo,
-                        'sala': sala_num,
-                        'fecha_funcion': horario_activo.fecha,
-                        'hora_funcion': horario_activo.hora_inicio,
-                        'cantidad': len(folios_ids),
-                        'tipo_boleto': tipo_boleto_nombre,
-                        'precio_unitario': f"{precio_unitario:.2f}",
-                        'subtotal': f"{subtotal:.2f}",
-                        'iva': f"{iva:.2f}",
-                        'total': f"{total_pagado:.2f}",
-                        'metodo_pago': detalle_pago,
-                        'folios': ', '.join(b['folio'] for b in boletos_emitidos),
-                        'asientos': ', '.join(asientos_etiquetas),
-                    }
+                        sala_num = horario_activo.id_sala.numero_sala
+                        folios_ids = []
+                        asientos_etiquetas = []
+
+                        for a in asientos_objs:
+                            boleto = Boleto.objects.create(
+                                precio=precio_unitario,
+                                fecha_funcion=fecha_func,
+                                id_cliente=cliente,
+                                id_pelicula=pelicula,
+                                id_asiento=a
+                            )
+                            fila_letra = chr(65 + ((a.numero - 1) // 10))
+                            folio_formateado = f"#{boleto.id:04d}"
+                            folios_ids.append(boleto.id)
+                            asientos_etiquetas.append(f"Fila {fila_letra} - Asiento {a.numero}")
+
+                            boletos_emitidos.append({
+                                'folio': folio_formateado,
+                                'pelicula': pelicula.titulo,
+                                'clasificacion': pelicula.clasificacion,
+                                'duracion': pelicula.duracion_minutos,
+                                'imagen_url': pelicula.imagen.url if pelicula.imagen else '',
+                                'sala': sala_num,
+                                'fila': fila_letra,
+                                'asiento': a.numero,
+                                'fecha': horario_activo.fecha,
+                                'hora': horario_activo.hora_inicio,
+                                'tipo_boleto': tipo_boleto_nombre,
+                                'precio': f"{precio_unitario:.2f}",
+                                'qr_rects': _generar_qr_rects(boleto.id, sala_num, a.numero),
+                            })
+
+                        ahora_local = timezone.localtime()
+                        total_pagado = (precio_unitario * len(folios_ids)).quantize(Decimal('0.01'))
+                        subtotal = (total_pagado / Decimal('1.16')).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
+                        iva = (total_pagado - subtotal).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
+
+                        digitos_tarjeta = ''.join(c for c in numero_tarjeta if c.isdigit())
+                        if metodo_pago == 'Tarjeta de crédito o débito' and len(digitos_tarjeta) >= 4:
+                            detalle_pago = f"{metodo_pago} (•••• {digitos_tarjeta[-4:]})"
+                        else:
+                            detalle_pago = metodo_pago
+
+                        recibo = {
+                            'referencia': f"OP-{ahora_local.strftime('%Y%m%d')}-{folios_ids[0]:04d}",
+                            'fecha_emision': ahora_local,
+                            'cliente': cliente.nombre,
+                            'correo': cliente.correo,
+                            'pelicula': pelicula.titulo,
+                            'sala': sala_num,
+                            'fecha_funcion': horario_activo.fecha,
+                            'hora_funcion': horario_activo.hora_inicio,
+                            'cantidad': len(folios_ids),
+                            'tipo_boleto': tipo_boleto_nombre,
+                            'precio_unitario': f"{precio_unitario:.2f}",
+                            'subtotal': f"{subtotal:.2f}",
+                            'iva': f"{iva:.2f}",
+                            'total': f"{total_pagado:.2f}",
+                            'metodo_pago': detalle_pago,
+                            'folios': ', '.join(b['folio'] for b in boletos_emitidos),
+                            'asientos': ', '.join(asientos_etiquetas),
+                        }
 
     filas_asientos = []
     disponibles_total = 0
@@ -421,42 +444,322 @@ def comprar_boletos(request, pelicula_id):
     })
 
 
-def taquilla(request):
-    q = (request.GET.get('q') or request.POST.get('q') or '').strip()
-    peliculas = Peliculas.objects.prefetch_related('horarios_set__id_sala').all()
-    if q:
-        peliculas = peliculas.filter(titulo__icontains=q)
+# --- ADMINISTRACIÓN DE BOLETOS (CLIENTE) ---
 
-    todos_horarios = Horarios.objects.select_related('id_pelicula', 'id_sala').order_by('fecha', 'hora_inicio')
+@cliente_login_required
+def mis_boletos(request):
+    cliente = request.cliente_actual
+    filtro = request.GET.get('filtro', 'todos')
+
+    boletos_qs = (
+        Boleto.objects.filter(id_cliente=cliente)
+        .select_related('id_pelicula', 'id_asiento__id_sala')
+        .order_by('-fecha_funcion', '-id')
+    )
+
+    boletos_vigentes = []
+    boletos_pasados = []
+    total_invertido = Decimal('0.00')
+
+    for b in boletos_qs:
+        pelicula = b.id_pelicula
+        asiento = b.id_asiento
+        sala = asiento.id_sala
+        vigente = _es_funcion_vigente(b.fecha_funcion)
+        fecha_dt = _fecha_local_display(b.fecha_funcion)
+        fila_letra = chr(65 + ((asiento.numero - 1) // 10))
+        precio = (b.precio or Decimal('80.00')).quantize(Decimal('0.01'))
+        subtotal = (precio / Decimal('1.16')).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
+        iva = (precio - subtotal).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
+
+        total_invertido += precio
+
+        item = {
+            'id': b.id,
+            'folio': f"#{b.id:04d}",
+            'pelicula': pelicula.titulo,
+            'clasificacion': pelicula.clasificacion,
+            'duracion': pelicula.duracion_minutos,
+            'imagen_url': pelicula.imagen.url if pelicula.imagen else '',
+            'sala': sala.numero_sala,
+            'fila': fila_letra,
+            'asiento': asiento.numero,
+            'fecha_dt': fecha_dt,
+            'tipo_boleto': TARIFAS_BOLETO.get(precio, 'Boleto Adulto'),
+            'precio': f"{precio:.2f}",
+            'subtotal': f"{subtotal:.2f}",
+            'iva': f"{iva:.2f}",
+            'vigente': vigente,
+            'qr_rects': _generar_qr_rects(b.id, sala.numero_sala, asiento.numero),
+        }
+
+        if vigente:
+            boletos_vigentes.append(item)
+        else:
+            boletos_pasados.append(item)
+
+    if filtro == 'vigentes':
+        boletos_mostrados = boletos_vigentes
+    elif filtro == 'pasados':
+        boletos_mostrados = boletos_pasados
+    else:
+        filtro = 'todos'
+        boletos_mostrados = boletos_vigentes + boletos_pasados
+
+    return render(request, 'peliculas/mis_boletos.html', {
+        'cliente': cliente,
+        'boletos': boletos_mostrados,
+        'total_boletos': len(boletos_vigentes) + len(boletos_pasados),
+        'total_vigentes': len(boletos_vigentes),
+        'total_pasados': len(boletos_pasados),
+        'total_invertido': f"{total_invertido:.2f}",
+        'filtro': filtro,
+    })
+
+
+@cliente_login_required
+def cambiar_asiento_boleto(request, boleto_id):
+    cliente = request.cliente_actual
+    boleto = get_object_or_404(
+        Boleto.objects.select_related('id_pelicula', 'id_asiento__id_sala'),
+        pk=boleto_id,
+        id_cliente=cliente
+    )
+
+    if not _es_funcion_vigente(boleto.fecha_funcion):
+        messages.error(request, "No es posible cambiar el asiento de una función que ya inició o finalizó.")
+        return redirect('mis_boletos')
+
+    sala = boleto.id_asiento.id_sala
+    pelicula = boleto.id_pelicula
+    fecha_dt = _fecha_local_display(boleto.fecha_funcion)
+    fila_actual_letra = chr(65 + ((boleto.id_asiento.numero - 1) // 10))
+
+    if request.method == 'POST':
+        nuevo_asiento_id = request.POST.get('nuevo_asiento_id')
+        if not nuevo_asiento_id:
+            messages.error(request, "Selecciona un asiento disponible en el mapa antes de confirmar.")
+        else:
+            with transaction.atomic():
+                nuevo_asiento = Asiento.objects.filter(pk=nuevo_asiento_id, id_sala=sala).first()
+                if not nuevo_asiento:
+                    messages.error(request, "El asiento seleccionado no pertenece a esta sala.")
+                elif nuevo_asiento.id == boleto.id_asiento_id:
+                    messages.info(request, "Seleccionaste el mismo asiento que ya tenías asignado.")
+                    return redirect('mis_boletos')
+                else:
+                    ocupado = Boleto.objects.filter(
+                        id_pelicula=pelicula,
+                        fecha_funcion=boleto.fecha_funcion,
+                        id_asiento=nuevo_asiento
+                    ).exists()
+
+                    if ocupado:
+                        messages.error(request, f"El asiento {nuevo_asiento.numero} acaba de ser ocupado. Elige otro.")
+                    else:
+                        asiento_anterior = boleto.id_asiento.numero
+                        boleto.id_asiento = nuevo_asiento
+                        boleto.save(update_fields=['id_asiento'])
+                        nueva_fila = chr(65 + ((nuevo_asiento.numero - 1) // 10))
+                        messages.success(
+                            request,
+                            f"Boleto #{boleto.id:04d} actualizado: cambiaste del asiento {asiento_anterior} "
+                            f"a Fila {nueva_fila} - Asiento {nuevo_asiento.numero}."
+                        )
+                        return redirect('mis_boletos')
+
+    ocupados_ids = set(
+        Boleto.objects.filter(
+            id_pelicula=pelicula,
+            fecha_funcion=boleto.fecha_funcion,
+            id_asiento__id_sala=sala
+        ).exclude(pk=boleto.id).values_list('id_asiento_id', flat=True)
+    )
+
+    asientos_qs = Asiento.objects.filter(id_sala=sala).order_by('numero')
+    filas_asientos = []
+    fila_temp = []
+    for a in asientos_qs:
+        if a.id == boleto.id_asiento_id:
+            estado = 'actual'
+        elif a.id in ocupados_ids:
+            estado = 'ocupado'
+        else:
+            estado = 'disponible'
+
+        fila_temp.append({
+            'id': a.id,
+            'numero': a.numero,
+            'fila_letra': chr(65 + ((a.numero - 1) // 10)),
+            'estado': estado,
+        })
+        if len(fila_temp) == 10:
+            filas_asientos.append(fila_temp)
+            fila_temp = []
+    if fila_temp:
+        filas_asientos.append(fila_temp)
+
+    return render(request, 'peliculas/cambiar_asiento.html', {
+        'cliente': cliente,
+        'boleto': boleto,
+        'folio': f"#{boleto.id:04d}",
+        'pelicula': pelicula,
+        'sala': sala,
+        'fecha_dt': fecha_dt,
+        'fila_actual_letra': fila_actual_letra,
+        'filas_asientos': filas_asientos,
+    })
+
+
+@cliente_login_required
+def cancelar_boleto(request, boleto_id):
+    if request.method != 'POST':
+        return redirect('mis_boletos')
+
+    cliente = request.cliente_actual
+    boleto = get_object_or_404(
+        Boleto.objects.select_related('id_pelicula', 'id_asiento__id_sala'),
+        pk=boleto_id,
+        id_cliente=cliente
+    )
+
+    if not _es_funcion_vigente(boleto.fecha_funcion):
+        messages.error(request, "No puedes cancelar un boleto de una función que ya inició o pasó.")
+        return redirect('mis_boletos')
+
+    folio = f"#{boleto.id:04d}"
+    pelicula_titulo = boleto.id_pelicula.titulo
+    asiento_num = boleto.id_asiento.numero
+    sala_num = boleto.id_asiento.id_sala.numero_sala
+    monto = f"{boleto.precio:.2f}"
+
+    with transaction.atomic():
+        boleto.delete()
+
+    messages.success(
+        request,
+        f"Boleto {folio} ({pelicula_titulo}) cancelado. Se liberó el asiento {asiento_num} de la Sala {sala_num} "
+        f"y se procesó el reembolso por ${monto} MXN."
+    )
+    return redirect('mis_boletos')
+
+
+# --- AUTENTICACIÓN Y PUNTO DE VENTA DE TAQUILLA ---
+
+def _obtener_taquillero_actual(request):
+    taquillero_id = request.session.get('taquillero_id')
+    if not taquillero_id:
+        return None
+    return Taquillero.objects.filter(pk=taquillero_id).first()
+
+
+def taquillero_login_required(view_func):
+    @wraps(view_func)
+    def _wrapped(request, *args, **kwargs):
+        taquillero = _obtener_taquillero_actual(request)
+        if not taquillero:
+            request.session.pop('taquillero_id', None)
+            return redirect('login_taquilla')
+        request.taquillero_actual = taquillero
+        return view_func(request, *args, **kwargs)
+    return _wrapped
+
+
+def login_taquilla(request):
+    if _obtener_taquillero_actual(request):
+        return redirect('taquilla')
+
+    mensaje_error = None
+    correo = ''
+
+    if request.method == 'POST':
+        correo = request.POST.get('correo', '').strip()
+        contrasena = request.POST.get('contrasena', '')
+
+        taquillero = Taquillero.objects.filter(correo__iexact=correo).first()
+        valido = False
+        if taquillero:
+            if check_password(contrasena, taquillero.contrasena):
+                valido = True
+            elif taquillero.contrasena == contrasena:
+                taquillero.contrasena = make_password(contrasena)
+                taquillero.save(update_fields=['contrasena'])
+                valido = True
+
+        if valido:
+            request.session['taquillero_id'] = taquillero.id
+            return redirect('taquilla')
+        mensaje_error = "Credenciales de taquillero incorrectas."
+
+    return render(request, 'peliculas/login_taquilla.html', {
+        'mensaje_error': mensaje_error,
+        'correo': correo,
+    })
+
+
+def logout_taquilla(request):
+    request.session.pop('taquillero_id', None)
+    return redirect('login_taquilla')
+
+
+@taquillero_login_required
+def taquilla(request):
+    taquillero = request.taquillero_actual
+    hoy = timezone.localdate()
+
+    for p in Peliculas.objects.all():
+        if not Horarios.objects.filter(id_pelicula=p, fecha__gte=hoy).exists():
+            generar_horarios_automaticos(pelicula=p, dias=5, funciones_por_dia=3)
+
+    q = (request.GET.get('q') or request.POST.get('q') or '').strip()
+    peliculas_qs = Peliculas.objects.all().order_by('titulo')
+    if q:
+        peliculas_qs = peliculas_qs.filter(titulo__icontains=q)
+
+    todos_horarios = Horarios.objects.filter(fecha__gte=hoy).select_related('id_pelicula', 'id_sala').order_by('fecha', 'hora_inicio')
+    if not todos_horarios.exists():
+        todos_horarios = Horarios.objects.select_related('id_pelicula', 'id_sala').order_by('fecha', 'hora_inicio')
+
+    peliculas_con_horarios = []
+    for p in peliculas_qs:
+        hs = [h for h in todos_horarios if h.id_pelicula_id == p.id]
+        peliculas_con_horarios.append({
+            'pelicula': p,
+            'horarios': hs,
+        })
 
     horario_id = request.GET.get('horario_id') or request.POST.get('horario_id')
     horario_activo = todos_horarios.filter(pk=horario_id).first() if horario_id else None
     if horario_activo is None:
-        if q and peliculas.exists():
-            horario_activo = todos_horarios.filter(id_pelicula__in=peliculas).first()
+        if q and peliculas_qs.exists():
+            horario_activo = todos_horarios.filter(id_pelicula__in=peliculas_qs).first()
         if horario_activo is None:
             horario_activo = todos_horarios.first()
 
-    mensaje_exito = None
     mensaje_error = None
+    boletos_emitidos = []
+    recibo = None
 
     if request.method == 'POST' and horario_activo:
         asientos_ids = request.POST.getlist('asientos')
         precio_str = request.POST.get('precio_unitario', '80.00')
         metodo_pago = request.POST.get('metodo_pago', 'Efectivo')
+        nombre_comprador = request.POST.get('nombre_comprador', '').strip() or 'Público General'
 
         if not asientos_ids:
             mensaje_error = "Selecciona al menos un asiento antes de cobrar."
         else:
             try:
-                precio_unitario = Decimal(precio_str)
+                precio_unitario = Decimal(precio_str).quantize(Decimal('0.01'))
             except Exception:
                 precio_unitario = Decimal('80.00')
 
+            tipo_boleto_nombre = TARIFAS_BOLETO.get(precio_unitario, 'Boleto Adulto')
             fecha_func = _fecha_funcion_aware(horario_activo)
-            cliente = Cliente.objects.first()
-            if not cliente:
-                cliente = Cliente.objects.create(
+
+            cliente_mostrador = Cliente.objects.filter(correo='taquilla@cine.local').first()
+            if not cliente_mostrador:
+                cliente_mostrador = Cliente.objects.create(
                     nombre='Público General',
                     correo='taquilla@cine.local',
                     contraseña=make_password('1234')
@@ -479,24 +782,65 @@ def taquilla(request):
                         id__in=asientos_ids
                     ).order_by('numero')
 
-                    folios = []
-                    numeros_vendidos = []
+                    pelicula = horario_activo.id_pelicula
+                    sala_num = horario_activo.id_sala.numero_sala
+                    folios_ids = []
+                    asientos_etiquetas = []
+
                     for a in asientos_objs:
                         boleto = Boleto.objects.create(
                             precio=precio_unitario,
                             fecha_funcion=fecha_func,
-                            id_cliente=cliente,
-                            id_pelicula=horario_activo.id_pelicula,
+                            id_cliente=cliente_mostrador,
+                            id_pelicula=pelicula,
                             id_asiento=a
                         )
-                        folios.append(str(boleto.id))
-                        numeros_vendidos.append(str(a.numero))
+                        fila_letra = chr(65 + ((a.numero - 1) // 10))
+                        folio_formateado = f"#{boleto.id:04d}"
+                        folios_ids.append(boleto.id)
+                        asientos_etiquetas.append(f"Fila {fila_letra} - Asiento {a.numero}")
 
-                    total_cobrado = precio_unitario * len(folios)
-                    mensaje_exito = (
-                        f"Venta registrada ({metodo_pago}) • Total: ${total_cobrado:.2f} MXN • "
-                        f"Asientos: {', '.join(numeros_vendidos)} • Folios: #{', #'.join(folios)}"
-                    )
+                        boletos_emitidos.append({
+                            'folio': folio_formateado,
+                            'pelicula': pelicula.titulo,
+                            'clasificacion': pelicula.clasificacion,
+                            'duracion': pelicula.duracion_minutos,
+                            'imagen_url': pelicula.imagen.url if pelicula.imagen else '',
+                            'sala': sala_num,
+                            'fila': fila_letra,
+                            'asiento': a.numero,
+                            'fecha': horario_activo.fecha,
+                            'hora': horario_activo.hora_inicio,
+                            'tipo_boleto': tipo_boleto_nombre,
+                            'precio': f"{precio_unitario:.2f}",
+                            'qr_rects': _generar_qr_rects(boleto.id, sala_num, a.numero),
+                        })
+
+                    ahora_local = timezone.localtime()
+                    total_cobrado = (precio_unitario * len(folios_ids)).quantize(Decimal('0.01'))
+                    subtotal = (total_cobrado / Decimal('1.16')).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
+                    iva = (total_cobrado - subtotal).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
+
+                    recibo = {
+                        'referencia': f"TQ-{taquillero.numero_taquilla}-{ahora_local.strftime('%Y%m%d')}-{folios_ids[0]:04d}",
+                        'fecha_emision': ahora_local,
+                        'taquillero': taquillero.nombre,
+                        'caja': taquillero.numero_taquilla,
+                        'cliente': nombre_comprador,
+                        'pelicula': pelicula.titulo,
+                        'sala': sala_num,
+                        'fecha_funcion': horario_activo.fecha,
+                        'hora_funcion': horario_activo.hora_inicio,
+                        'cantidad': len(folios_ids),
+                        'tipo_boleto': tipo_boleto_nombre,
+                        'precio_unitario': f"{precio_unitario:.2f}",
+                        'subtotal': f"{subtotal:.2f}",
+                        'iva': f"{iva:.2f}",
+                        'total': f"{total_cobrado:.2f}",
+                        'metodo_pago': metodo_pago,
+                        'folios': ', '.join(b['folio'] for b in boletos_emitidos),
+                        'asientos': ', '.join(asientos_etiquetas),
+                    }
 
     filas_asientos = []
     if horario_activo:
@@ -529,14 +873,14 @@ def taquilla(request):
         if fila_actual:
             filas_asientos.append(fila_actual)
 
-    taquillero = Taquillero.objects.first()
-
     return render(request, 'peliculas/taquilla.html', {
-        'peliculas': peliculas,
+        'peliculas_con_horarios': peliculas_con_horarios,
         'horario_activo': horario_activo,
         'filas_asientos': filas_asientos,
         'taquillero': taquillero,
-        'mensaje_exito': mensaje_exito,
+        'ahora': timezone.localtime(),
         'mensaje_error': mensaje_error,
+        'boletos_emitidos': boletos_emitidos,
+        'recibo': recibo,
         'q': q,
     })
