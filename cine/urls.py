@@ -8,10 +8,12 @@ from peliculas.views import (
     registro_cliente,
     logout_cliente,
     comprar_boletos,
-    taquilla,
     mis_boletos,
     cambiar_asiento_boleto,
     cancelar_boleto,
+    taquilla,
+    login_taquilla,
+    logout_taquilla,
 )
 
 urlpatterns = [
@@ -24,5 +26,7 @@ urlpatterns = [
     path('mis-boletos/<int:boleto_id>/cambiar-asiento/', cambiar_asiento_boleto, name='cambiar_asiento_boleto'),
     path('mis-boletos/<int:boleto_id>/cancelar/', cancelar_boleto, name='cancelar_boleto'),
     path('taquilla/', taquilla, name='taquilla'),
+    path('taquilla/login/', login_taquilla, name='login_taquilla'),
+    path('taquilla/logout/', logout_taquilla, name='logout_taquilla'),
     path('admin/', admin.site.urls),
 ] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

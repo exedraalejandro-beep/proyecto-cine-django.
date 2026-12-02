@@ -3,136 +3,178 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Taquilla - Cine Star's</title>
-        <style>
+    <title>Taquilla - Cine Star's</title>
+    <style>
         * { box-sizing: border-box; }
         body {
-            margin: 0;
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background-color: #0d131f;
+            background-color: #0b0f17;
             color: #f1f5f9;
-            height: 100vh;
-            display: flex;
-            flex-direction: column;
+            margin: 0;
         }
-        .topbar {
-            background-color: #151e30;
-            border-bottom: 1px solid #26334d;
-            padding: 12px 24px;
+        header {
+            background-color: #161b26;
+            padding: 14px 28px;
+            border-bottom: 1px solid #262f40;
             display: flex;
             justify-content: space-between;
             align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
         }
-        .topbar h1 { margin: 0; font-size: 1.15rem; letter-spacing: 0.5px; }
-        .topbar-right { display: flex; align-items: center; gap: 14px; font-size: 0.88rem; color: #cbd5e1; }
-        .topbar a {
+        .header-izq { display: flex; align-items: center; gap: 14px; }
+        .sub-pos {
             color: #94a3b8;
+            font-size: 0.92rem;
+            font-weight: 700;
+            letter-spacing: 0.6px;
+        }
+        .header-der {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            font-size: 0.88rem;
+            color: #cbd5e1;
+            flex-wrap: wrap;
+        }
+        .btn-nav {
+            color: #e2e8f0;
             text-decoration: none;
             border: 1px solid #334155;
-            padding: 4px 10px;
-            border-radius: 5px;
-            font-size: 0.82rem;
+            background-color: #1e293b;
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-size: 0.84rem;
         }
-        .topbar a:hover { color: #fff; border-color: #3b82f6; }
+        .btn-nav:hover { border-color: #e50914; color: #fff; }
+        .btn-salir { border-color: #7f1d1d; color: #fecaca; }
+        .btn-salir:hover { background-color: #dc2626; color: #fff; }
 
-        .alerta { padding: 10px 24px; font-size: 0.92rem; font-weight: 600; text-align: center; }
-        .alerta-ok { background-color: #14532d; color: #bbf7d0; border-bottom: 1px solid #22c55e; }
-        .alerta-err { background-color: #7f1d1d; color: #fecaca; border-bottom: 1px solid #ef4444; }
-
-        .layout { flex: 1; display: grid; grid-template-columns: 310px 1fr 320px; overflow: hidden; }
-        .panel { padding: 18px; overflow-y: auto; border-right: 1px solid #1e293b; }
-        .panel:last-child { border-right: none; background-color: #111827; }
-        .panel-titulo {
-            margin: 0 0 14px 0;
-            font-size: 0.95rem;
-            text-transform: uppercase;
-            letter-spacing: 0.8px;
-            color: #e2e8f0;
-            border-bottom: 1px solid #1e293b;
-            padding-bottom: 8px;
-        }
-
-        .peli-card {
-            background-color: #151e30;
-            border: 1px solid #26334d;
+        .alerta-error {
+            margin: 16px 24px 0 24px;
+            background-color: #7f1d1d;
+            border: 1px solid #ef4444;
+            color: #fecaca;
+            padding: 12px 16px;
             border-radius: 8px;
-            padding: 12px;
-            margin-bottom: 14px;
-        }
-        .peli-card.activa { border-color: #ef4444; }
-        .peli-head { display: flex; gap: 10px; margin-bottom: 10px; }
-        .peli-thumb {
-            width: 54px;
-            height: 76px;
-            object-fit: cover;
-            border-radius: 4px;
-            background-color: #1e293b;
-            flex-shrink: 0;
-        }
-        .peli-meta h3 { margin: 0 0 4px 0; font-size: 0.95rem; }
-        .peli-meta span { font-size: 0.8rem; color: #94a3b8; }
-        .badge {
-            background-color: #334155;
-            color: #fff;
-            padding: 1px 6px;
-            border-radius: 3px;
-            font-weight: bold;
-            margin-right: 6px;
-        }
-        .horarios-label {
-            display: block;
-            font-size: 0.78rem;
-            color: #94a3b8;
-            margin-bottom: 6px;
-        }
-        .horario-btn {
-            display: block;
-            width: 100%;
-            text-align: left;
-            padding: 8px 10px;
-            margin-top: 6px;
-            background-color: #1e293b;
-            border: 1px solid #334155;
-            color: #e2e8f0;
-            border-radius: 5px;
-            text-decoration: none;
-            font-size: 0.85rem;
-        }
-        .horario-btn:hover { border-color: #22c55e; }
-        .horario-btn.seleccionado {
-            background-color: #15803d;
-            border-color: #22c55e;
-            color: #fff;
             font-weight: 600;
         }
 
-        .sala-contenedor { display: flex; flex-direction: column; align-items: center; }
+        .pos-grid {
+            display: grid;
+            grid-template-columns: 310px 1fr 330px;
+            min-height: calc(100vh - 68px);
+        }
+        @media (max-width: 1100px) {
+            .pos-grid { grid-template-columns: 1fr; }
+        }
+
+        .col-cartelera {
+            background-color: #111622;
+            border-right: 1px solid #262f40;
+            padding: 18px;
+            overflow-y: auto;
+            max-height: calc(100vh - 68px);
+        }
+        .col-titulo {
+            font-size: 0.88rem;
+            font-weight: 700;
+            letter-spacing: 0.6px;
+            color: #cbd5e1;
+            text-transform: uppercase;
+            margin: 0 0 14px 0;
+        }
+        .filtro-form { display: flex; gap: 6px; margin-bottom: 14px; }
+        .filtro-form input {
+            flex: 1;
+            padding: 8px 10px;
+            border-radius: 6px;
+            border: 1px solid #334155;
+            background-color: #0b0f17;
+            color: #f1f5f9;
+            font-size: 0.85rem;
+        }
+        .filtro-form button {
+            padding: 8px 12px;
+            border-radius: 6px;
+            border: none;
+            background-color: #2563eb;
+            color: #fff;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .peli-item {
+            background-color: #161b26;
+            border: 1px solid #262f40;
+            border-radius: 10px;
+            padding: 12px;
+            margin-bottom: 14px;
+        }
+        .peli-head { display: flex; gap: 10px; align-items: center; margin-bottom: 10px; }
+        .peli-thumb {
+            width: 44px;
+            height: 62px;
+            object-fit: cover;
+            border-radius: 5px;
+            background-color: #1e293b;
+            flex-shrink: 0;
+        }
+        .peli-head h4 { margin: 0 0 4px 0; font-size: 0.95rem; color: #f8fafc; }
+        .badge-clasif {
+            background-color: #e50914;
+            color: #fff;
+            font-size: 0.72rem;
+            font-weight: bold;
+            padding: 1px 6px;
+            border-radius: 4px;
+            margin-right: 6px;
+        }
+        .horario-btn {
+            display: block;
+            padding: 7px 10px;
+            margin-top: 6px;
+            border-radius: 6px;
+            border: 1px solid #334155;
+            background-color: #1e293b;
+            color: #e2e8f0;
+            text-decoration: none;
+            font-size: 0.82rem;
+            transition: border-color 0.15s, background-color 0.15s;
+        }
+        .horario-btn:hover { border-color: #3b82f6; }
+        .horario-btn.activo {
+            background-color: #2563eb;
+            border-color: #60a5fa;
+            color: #ffffff;
+            font-weight: 600;
+        }
+
+        .col-sala { padding: 24px; overflow-x: auto; }
+        .mapa-wrapper { display: flex; flex-direction: column; align-items: center; margin-top: 12px; }
         .pantalla {
-            width: 82%;
-            max-width: 540px;
+            width: 85%;
+            max-width: 520px;
             background: linear-gradient(180deg, #94a3b8 0%, #475569 100%);
             color: #0f172a;
             text-align: center;
             font-weight: bold;
-            font-size: 0.85rem;
+            font-size: 0.82rem;
             letter-spacing: 3px;
-            padding: 8px;
-            border-radius: 6px 6px 24px 24px;
-            margin: 10px 0 30px 0;
-            box-shadow: 0 8px 20px rgba(148, 163, 184, 0.2);
+            padding: 7px;
+            border-radius: 6px 6px 22px 22px;
+            margin: 8px 0 26px 0;
         }
-        .fila-asientos { display: flex; justify-content: center; gap: 9px; margin-bottom: 10px; }
+        .fila-asientos { display: flex; gap: 8px; margin-bottom: 9px; }
         .asiento {
-            width: 46px;
-            height: 38px;
+            width: 44px;
+            height: 36px;
             border-radius: 6px;
             border: 1px solid #3b82f6;
             background-color: #1e3a8a;
             color: #dbeafe;
-            font-size: 0.85rem;
+            font-size: 0.84rem;
             font-weight: 600;
             cursor: pointer;
-            transition: transform 0.1s;
         }
         .asiento:hover:not(:disabled) { transform: scale(1.06); }
         .asiento.ocupado {
@@ -143,233 +185,391 @@
             opacity: 0.85;
         }
         .asiento.seleccionado { background-color: #16a34a; border-color: #4ade80; color: #fff; }
-        .leyenda { display: flex; gap: 22px; margin-top: 26px; font-size: 0.85rem; color: #cbd5e1; }
+        .leyenda { display: flex; gap: 20px; margin-top: 22px; font-size: 0.85rem; color: #cbd5e1; }
         .leyenda span { display: flex; align-items: center; gap: 7px; }
-        .dot { width: 13px; height: 13px; border-radius: 50%; display: inline-block; }
+        .dot { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
 
-        .detalle-box {
-            background-color: #151e30;
-            border: 1px solid #26334d;
-            border-radius: 8px;
-            padding: 14px;
-            margin-bottom: 16px;
-            font-size: 0.9rem;
+        .col-venta {
+            background-color: #111622;
+            border-left: 1px solid #262f40;
+            padding: 20px;
         }
-        .detalle-row { display: flex; justify-content: space-between; margin-bottom: 8px; gap: 8px; }
-        .detalle-row span:first-child { color: #94a3b8; }
-        .detalle-row strong { text-align: right; }
-
-        .tarifa-select {
+        .caja-panel {
+            background-color: #161b26;
+            border: 1px solid #262f40;
+            border-radius: 10px;
+            padding: 16px;
+            margin-bottom: 16px;
+        }
+        .linea-venta {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 9px;
+            font-size: 0.88rem;
+            gap: 8px;
+        }
+        .linea-venta span:first-child { color: #94a3b8; }
+        .linea-venta strong { text-align: right; }
+        .campo-pos {
             width: 100%;
-            padding: 8px;
-            background-color: #1e293b;
-            color: #f1f5f9;
+            padding: 9px 10px;
+            border-radius: 7px;
             border: 1px solid #334155;
-            border-radius: 6px;
+            background-color: #0b0f17;
+            color: #f1f5f9;
+            font-size: 0.88rem;
             margin-top: 6px;
         }
         .total-box {
+            background-color: #161b26;
+            border: 1px solid #262f40;
+            border-radius: 10px;
+            padding: 16px;
             text-align: center;
-            padding: 16px 10px;
-            background-color: #0f172a;
-            border: 1px solid #1e293b;
-            border-radius: 8px;
-            margin-bottom: 14px;
+            margin-bottom: 16px;
         }
-        .total-box small { color: #94a3b8; letter-spacing: 1px; }
-        .total-monto { font-size: 1.7rem; font-weight: bold; color: #f8fafc; margin-top: 4px; }
-        .metodos { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
-        .metodo-btn {
-            padding: 9px;
-            background-color: #1e293b;
+        .total-box small { color: #94a3b8; font-size: 0.8rem; letter-spacing: 0.5px; }
+        .total-monto { font-size: 1.9rem; font-weight: bold; color: #ffffff; margin-top: 4px; }
+
+        .metodos-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
+        .btn-metodo {
+            padding: 10px;
+            border-radius: 7px;
             border: 1px solid #334155;
+            background-color: #161b26;
             color: #cbd5e1;
-            border-radius: 6px;
-            cursor: pointer;
             font-weight: 600;
+            cursor: pointer;
         }
-        .metodo-btn.activo { background-color: #2563eb; border-color: #60a5fa; color: #fff; }
+        .btn-metodo.activo { background-color: #2563eb; border-color: #60a5fa; color: #ffffff; }
+
         .btn-cobrar {
             width: 100%;
             padding: 13px;
-            background-color: #16a34a;
+            border-radius: 8px;
             border: none;
-            border-radius: 6px;
-            color: #fff;
-            font-size: 0.95rem;
+            background-color: #16a34a;
+            color: #ffffff;
             font-weight: bold;
+            font-size: 0.95rem;
             cursor: pointer;
-            margin-bottom: 8px;
+            margin-bottom: 10px;
         }
         .btn-cobrar:disabled { background-color: #334155; color: #64748b; cursor: not-allowed; }
-        .btn-cancelar {
+        .btn-cancelar-sel {
             width: 100%;
             padding: 10px;
-            background-color: #334155;
-            border: none;
-            border-radius: 6px;
+            border-radius: 8px;
+            border: 1px solid #334155;
+            background-color: #1e293b;
             color: #e2e8f0;
-            font-size: 0.88rem;
+            font-weight: 600;
             cursor: pointer;
+        }
+
+        /* --- COMPROBANTE E IMPRESIÓN EN TAQUILLA --- */
+        .resultado-taquilla { max-width: 920px; margin: 28px auto; padding: 0 20px; }
+        .banner-ok {
+            background-color: #14532d;
+            border: 1px solid #22c55e;
+            color: #dcfce7;
+            padding: 14px 20px;
+            border-radius: 10px;
+            margin-bottom: 22px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .boleto-ticket {
+            background-color: #161b26;
+            border: 1px solid #334155;
+            border-radius: 12px;
+            display: grid;
+            grid-template-columns: 100px 1fr 180px;
+            overflow: hidden;
+            margin-bottom: 16px;
+        }
+        @media (max-width: 720px) { .boleto-ticket { grid-template-columns: 1fr; } }
+        .boleto-poster { width: 100%; height: 100%; min-height: 155px; object-fit: cover; background-color: #1e293b; }
+        .boleto-cuerpo { padding: 16px 20px; border-right: 2px dashed #334155; }
+        .boleto-grid-datos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 12px; }
+        .boleto-dato small { display: block; font-size: 0.72rem; color: #94a3b8; text-transform: uppercase; }
+        .boleto-talon-qr {
+            padding: 14px;
+            background-color: #0b0f17;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            text-align: center;
+        }
+        .recibo-card {
+            background-color: #161b26;
+            border: 1px solid #262f40;
+            border-radius: 12px;
+            padding: 22px;
+            margin-top: 22px;
+        }
+        .recibo-columnas { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 14px; }
+        @media (max-width: 720px) { .recibo-columnas { grid-template-columns: 1fr; } }
+        .recibo-subbloque { background-color: #0b0f17; border: 1px solid #262f40; border-radius: 8px; padding: 14px; }
+        .acciones-postventa { display: flex; gap: 12px; margin-top: 20px; flex-wrap: wrap; }
+        .btn-imprimir {
+            background-color: #2563eb;
+            color: #fff;
+            border: none;
+            padding: 12px 22px;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .btn-imprimir:hover { background-color: #1d4ed8; }
+        .btn-nueva-venta {
+            background-color: #16a34a;
+            color: #fff;
+            text-decoration: none;
+            padding: 12px 22px;
+            border-radius: 8px;
+            font-weight: 600;
+        }
+
+        @media print {
+            body { background-color: #ffffff; color: #000000; }
+            header, .acciones-postventa, .banner-ok { display: none !important; }
+            .boleto-ticket, .recibo-card, .recibo-subbloque, .boleto-talon-qr {
+                background-color: #ffffff !important;
+                color: #000000 !important;
+                border-color: #cbd5e1 !important;
+            }
+            .logo-texto-principal { color: #000000 !important; }
         }
     </style>
 </head>
 <body>
-    <header class="topbar">
-        <div style="display: flex; align-items: center; gap: 14px;">
-    {% include 'peliculas/_logo.html' %}
-    <span style="color: #94a3b8; font-size: 0.95rem; font-weight: 600; letter-spacing: 0.5px;">| SISTEMA DE TAQUILLA</span>
-</div>
-        <div class="topbar-right">
-            <span>
-                {% if taquillero %}
-                    Taquillero: {{ taquillero.nombre }} | Caja {{ taquillero.numero_taquilla }}
-                {% else %}
-                    Taquillero en turno | Caja 01
-                {% endif %}
-                | <span id="reloj-topbar"></span>
-            </span>
-            <a href="/">Cartelera</a>
-            <a href="/admin/">Admin</a>
+    <header>
+        <div class="header-izq">
+            {% include 'peliculas/_logo.html' %}
+            <span class="sub-pos">| SISTEMA DE TAQUILLA</span>
+        </div>
+        <div class="header-der">
+            <span>Taquillero: <strong>{{ taquillero.nombre }}</strong> | Caja {{ taquillero.numero_taquilla }} | {{ ahora|date:"d/m/Y h:i a" }}</span>
+            <a href="{% url 'cartelera' %}" class="btn-nav">Cartelera</a>
+            <a href="/admin/" class="btn-nav">Admin</a>
+            <a href="{% url 'logout_taquilla' %}" class="btn-nav btn-salir">Cerrar turno</a>
         </div>
     </header>
 
-    {% if mensaje_exito %}
-        <div class="alerta alerta-ok">{{ mensaje_exito }}</div>
-    {% endif %}
-    {% if mensaje_error %}
-        <div class="alerta alerta-err">{{ mensaje_error }}</div>
-    {% endif %}
+    {% if recibo and boletos_emitidos %}
+        <div class="resultado-taquilla">
+            <div class="banner-ok">
+                <div>
+                    <strong>Venta registrada en Caja {{ recibo.caja }} • Operación {{ recibo.referencia }}</strong><br>
+                    <small>Atendió: {{ recibo.taquillero }}</small>
+                </div>
+                <button type="button" class="btn-imprimir" onclick="window.print()">Imprimir boletos y recibo</button>
+            </div>
 
-    <div class="layout">
-        <aside class="panel">
-            <h2 class="panel-titulo">Cartelera</h2>
-            {% for p in peliculas %}
-                <div class="peli-card {% if horario_activo and horario_activo.id_pelicula.id == p.id %}activa{% endif %}">
-                    <div class="peli-head">
-                        {% if p.imagen %}
-                            <img class="peli-thumb" src="{{ p.imagen.url }}" alt="{{ p.titulo }}">
-                        {% else %}
-                            <div class="peli-thumb"></div>
-                        {% endif %}
-                        <div class="peli-meta">
-                            <h3>{{ p.titulo }}</h3>
-                            <span><span class="badge">{{ p.clasificacion }}</span>{{ p.duracion_minutos }} min</span>
+            <h3 style="margin: 0 0 12px 0;">1. Boletos emitidos ({{ boletos_emitidos|length }})</h3>
+            {% for b in boletos_emitidos %}
+                <div class="boleto-ticket">
+                    {% if b.imagen_url %}
+                        <img class="boleto-poster" src="{{ b.imagen_url }}" alt="{{ b.pelicula }}">
+                    {% else %}
+                        <div class="boleto-poster"></div>
+                    {% endif %}
+                    <div class="boleto-cuerpo">
+                        <div style="display:flex; justify-content:space-between; align-items:center; gap:10px;">
+                            <h3 style="margin:0; font-size:1.15rem;">{{ b.pelicula }}</h3>
+                            <span style="background:#e50914; color:#fff; padding:3px 9px; border-radius:5px; font-weight:bold; font-size:0.82rem;">Folio {{ b.folio }}</span>
+                        </div>
+                        <div style="margin-top:4px; font-size:0.84rem; color:#94a3b8;">
+                            <span class="badge-clasif">{{ b.clasificacion }}</span> {{ b.duracion }} min • {{ b.tipo_boleto }}
+                        </div>
+                        <div class="boleto-grid-datos">
+                            <div class="boleto-dato"><small>Sala</small><strong>Sala {{ b.sala }}</strong></div>
+                            <div class="boleto-dato"><small>Fila / Asiento</small><strong style="color:#4ade80;">Fila {{ b.fila }} - Asiento {{ b.asiento }}</strong></div>
+                            <div class="boleto-dato"><small>Importe</small><strong>${{ b.precio }} MXN</strong></div>
+                            <div class="boleto-dato"><small>Fecha</small><strong>{{ b.fecha|date:"d/m/Y" }}</strong></div>
+                            <div class="boleto-dato"><small>Hora</small><strong>{{ b.hora|time:"H:i" }} hs</strong></div>
+                            <div class="boleto-dato"><small>Caja</small><strong>Taquilla {{ recibo.caja }}</strong></div>
                         </div>
                     </div>
-                    <span class="horarios-label">Horarios disponibles:</span>
-                    {% for h in p.horarios_set.all %}
-                        <a href="?horario_id={{ h.id }}"
-                           class="horario-btn {% if horario_activo and horario_activo.id == h.id %}seleccionado{% endif %}">
-                            Sala {{ h.id_sala.numero_sala }} - {{ h.fecha|date:"d/m" }} {{ h.hora_inicio|time:"H:i" }} hs
-                        </a>
-                    {% empty %}
-                        <span style="font-size: 0.8rem; color: #64748b;">Sin horarios</span>
-                    {% endfor %}
+                    <div class="boleto-talon-qr">
+                        <strong style="font-size:0.72rem; letter-spacing:1px; color:#e50914;">CINE STAR'S</strong>
+                        <svg viewBox="0 0 11 11" width="84" height="84" style="background:#fff; border-radius:5px;">
+                            {% for rx, ry in b.qr_rects %}
+                                <rect x="{{ rx }}" y="{{ ry }}" width="1" height="1" fill="#0f172a"/>
+                            {% endfor %}
+                        </svg>
+                        <span style="font-size:0.76rem; color:#94a3b8; font-family:monospace;">SALA {{ b.sala }} • {{ b.folio }}</span>
+                    </div>
                 </div>
             {% endfor %}
-        </aside>
 
-        <main class="panel sala-contenedor">
-            {% if horario_activo %}
-                <h2 class="panel-titulo" style="width: 100%;">
-                    Selección de Asientos - Sala {{ horario_activo.id_sala.numero_sala }} ({{ horario_activo.id_sala.capacidad }} asientos)
-                </h2>
-                <div class="pantalla">[ PANTALLA ]</div>
+            <div class="recibo-card">
+                <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #262f40; padding-bottom:12px;">
+                    <div>
+                        <div style="margin-bottom:6px;">{% include 'peliculas/_logo.html' %}</div>
+                        <h3 style="margin:0; font-size:1.1rem;">2. Recibo de venta en taquilla</h3>
+                        <small style="color:#94a3b8;">Emitido el {{ recibo.fecha_emision|date:"d/m/Y H:i" }} hs • {{ recibo.referencia }}</small>
+                    </div>
+                    <span style="background:#16a34a; color:#fff; padding:4px 12px; border-radius:999px; font-size:0.78rem; font-weight:bold;">COBRADO</span>
+                </div>
 
-                {% for fila in filas_asientos %}
-                    <div class="fila-asientos">
-                        {% for a in fila %}
-                            <button type="button"
-                                    class="asiento {% if a.ocupado %}ocupado{% endif %}"
-                                    data-id="{{ a.id }}"
-                                    data-numero="{{ a.numero }}"
-                                    {% if a.ocupado %}disabled{% endif %}
-                                    onclick="toggleAsiento(this)">
-                                {{ a.numero }}
-                            </button>
+                <div class="recibo-columnas">
+                    <div class="recibo-subbloque">
+                        <div class="linea-venta"><span>Atendió:</span><strong>{{ recibo.taquillero }} (Caja {{ recibo.caja }})</strong></div>
+                        <div class="linea-venta"><span>Cliente:</span><strong>{{ recibo.cliente }}</strong></div>
+                        <div class="linea-venta"><span>Película:</span><strong>{{ recibo.pelicula }}</strong></div>
+                        <div class="linea-venta"><span>Sala / Función:</span><strong>Sala {{ recibo.sala }} • {{ recibo.fecha_funcion|date:"d/m/Y" }} {{ recibo.hora_funcion|time:"H:i" }} hs</strong></div>
+                        <div class="linea-venta"><span>Asientos:</span><strong>{{ recibo.asientos }}</strong></div>
+                        <div class="linea-venta"><span>Folios:</span><strong>{{ recibo.folios }}</strong></div>
+                    </div>
+                    <div class="recibo-subbloque">
+                        <div class="linea-venta"><span>{{ recibo.cantidad }} × {{ recibo.tipo_boleto }}:</span><strong>${{ recibo.precio_unitario }} c/u</strong></div>
+                        <div class="linea-venta"><span>Subtotal (base):</span><strong>${{ recibo.subtotal }} MXN</strong></div>
+                        <div class="linea-venta"><span>IVA trasladado (16%):</span><strong>${{ recibo.iva }} MXN</strong></div>
+                        <div class="linea-venta"><span>Método de cobro:</span><strong>{{ recibo.metodo_pago }}</strong></div>
+                        <div class="linea-venta" style="border-top:1px solid #334155; padding-top:8px; margin-top:8px; font-size:1.05rem; color:#4ade80;">
+                            <span>Total cobrado:</span><strong>${{ recibo.total }} MXN</strong>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="acciones-postventa">
+                <button type="button" class="btn-imprimir" onclick="window.print()">Imprimir boletos y recibo</button>
+                <a href="{% url 'taquilla' %}?horario_id={{ horario_activo.id }}" class="btn-nueva-venta">Nueva venta en taquilla</a>
+            </div>
+        </div>
+    {% else %}
+        {% if mensaje_error %}
+            <div class="alerta-error">{{ mensaje_error }}</div>
+        {% endif %}
+
+        <div class="pos-grid">
+            <aside class="col-cartelera">
+                <h2 class="col-titulo">Cartelera</h2>
+                <form method="GET" class="filtro-form">
+                    <input type="text" name="q" value="{{ q }}" placeholder="Filtrar película...">
+                    <button type="submit">Ir</button>
+                </form>
+
+                {% for item in peliculas_con_horarios %}
+                    <div class="peli-item">
+                        <div class="peli-head">
+                            {% if item.pelicula.imagen %}
+                                <img class="peli-thumb" src="{{ item.pelicula.imagen.url }}" alt="{{ item.pelicula.titulo }}">
+                            {% else %}
+                                <div class="peli-thumb"></div>
+                            {% endif %}
+                            <div>
+                                <h4>{{ item.pelicula.titulo }}</h4>
+                                <span class="badge-clasif">{{ item.pelicula.clasificacion }}</span>
+                                <small style="color:#94a3b8;">{{ item.pelicula.duracion_minutos }} min</small>
+                            </div>
+                        </div>
+
+                        <small style="color:#94a3b8; font-size:0.78rem;">Horarios disponibles:</small>
+                        {% for h in item.horarios %}
+                            <a href="?horario_id={{ h.id }}{% if q %}&q={{ q }}{% endif %}"
+                               class="horario-btn {% if horario_activo and horario_activo.id == h.id %}activo{% endif %}">
+                                Sala {{ h.id_sala.numero_sala }} - {{ h.fecha|date:"d/m" }} {{ h.hora_inicio|time:"H:i" }} hs
+                            </a>
+                        {% empty %}
+                            <p style="font-size:0.8rem; color:#64748b; margin:6px 0 0 0;">Sin horarios programados</p>
                         {% endfor %}
                     </div>
                 {% endfor %}
+            </aside>
 
-                <div class="leyenda">
-                    <span><i class="dot" style="background:#1e3a8a; border:1px solid #3b82f6;"></i> Disponible</span>
-                    <span><i class="dot" style="background:#dc2626;"></i> Ocupado</span>
-                    <span><i class="dot" style="background:#16a34a;"></i> Seleccionado</span>
-                </div>
-            {% else %}
-                <p>Registra al menos un horario en el panel administrativo para comenzar a vender boletos.</p>
-            {% endif %}
-        </main>
+            <main class="col-sala">
+                {% if horario_activo %}
+                    <h2 class="col-titulo">
+                        Selección de asientos - Sala {{ horario_activo.id_sala.numero_sala }} ({{ horario_activo.id_sala.capacidad }} asientos)
+                    </h2>
+                    <div class="mapa-wrapper">
+                        <div class="pantalla">[ PANTALLA ]</div>
+                        {% for fila in filas_asientos %}
+                            <div class="fila-asientos">
+                                {% for a in fila %}
+                                    <button type="button"
+                                            class="asiento {% if a.ocupado %}ocupado{% endif %}"
+                                            data-id="{{ a.id }}"
+                                            data-numero="{{ a.numero }}"
+                                            {% if a.ocupado %}disabled{% endif %}
+                                            onclick="toggleAsiento(this)">
+                                        {{ a.numero }}
+                                    </button>
+                                {% endfor %}
+                            </div>
+                        {% endfor %}
 
-        <aside class="panel">
-            <h2 class="panel-titulo">Detalle de Venta</h2>
-            {% if horario_activo %}
-                <form method="POST" id="form-venta">
-                    {% csrf_token %}
-                    <input type="hidden" name="horario_id" value="{{ horario_activo.id }}">
-                    <input type="hidden" name="metodo_pago" id="input-metodo" value="Efectivo">
-                    <div id="inputs-asientos"></div>
-
-                    <div class="detalle-box">
-                        <div class="detalle-row">
-                            <span>Película:</span>
-                            <strong>{{ horario_activo.id_pelicula.titulo }}</strong>
-                        </div>
-                        <div class="detalle-row">
-                            <span>Sala:</span>
-                            <strong>Sala {{ horario_activo.id_sala.numero_sala }} (ID: {{ horario_activo.id_sala.id }})</strong>
-                        </div>
-                        <div class="detalle-row">
-                            <span>Función:</span>
-                            <strong>{{ horario_activo.fecha|date:"d/m/Y" }} {{ horario_activo.hora_inicio|time:"H:i" }} hs</strong>
-                        </div>
-                        <div class="detalle-row">
-                            <span>Asientos:</span>
-                            <strong id="texto-asientos" style="color:#4ade80;">Ninguno</strong>
-                        </div>
-                        <div class="detalle-row">
-                            <span>Boletos:</span>
-                            <strong id="texto-desglose">0 x $80.00 MXN</strong>
-                        </div>
-                        <div style="margin-top: 10px;">
-                            <span style="font-size:0.82rem; color:#94a3b8;">Tipo de boleto:</span>
-                            <select name="precio_unitario" id="select-precio" class="tarifa-select" onchange="actualizarResumen()">
-                                <option value="80.00">Boleto Adulto ($80.00 MXN)</option>
-                                <option value="65.00">Boleto Niño / Estudiante ($65.00 MXN)</option>
-                                <option value="110.00">Boleto VIP ($110.00 MXN)</option>
-                            </select>
+                        <div class="leyenda">
+                            <span><i class="dot" style="background:#1e3a8a; border:1px solid #3b82f6;"></i> Disponible</span>
+                            <span><i class="dot" style="background:#dc2626;"></i> Ocupado</span>
+                            <span><i class="dot" style="background:#16a34a;"></i> Seleccionado</span>
                         </div>
                     </div>
+                {% else %}
+                    <p style="color:#94a3b8;">Selecciona una función en la columna izquierda.</p>
+                {% endif %}
+            </main>
 
-                    <div class="total-box">
-                        <small>TOTAL A PAGAR:</small>
-                        <div class="total-monto" id="texto-total">$0.00 MXN</div>
-                    </div>
+            <aside class="col-venta">
+                <h2 class="col-titulo">Detalle de venta</h2>
+                {% if horario_activo %}
+                    <form method="POST" id="form-taquilla">
+                        {% csrf_token %}
+                        <input type="hidden" name="horario_id" value="{{ horario_activo.id }}">
+                        <input type="hidden" name="metodo_pago" id="input-metodo" value="Efectivo">
+                        <div id="inputs-asientos"></div>
 
-                    <div class="metodos">
-                        <button type="button" class="metodo-btn activo" onclick="elegirMetodo(this, 'Efectivo')">Efectivo</button>
-                        <button type="button" class="metodo-btn" onclick="elegirMetodo(this, 'Tarjeta')">Tarjeta</button>
-                    </div>
+                        <div class="caja-panel">
+                            <div class="linea-venta"><span>Película:</span><strong>{{ horario_activo.id_pelicula.titulo }}</strong></div>
+                            <div class="linea-venta"><span>Sala:</span><strong>Sala {{ horario_activo.id_sala.numero_sala }}</strong></div>
+                            <div class="linea-venta"><span>Función:</span><strong>{{ horario_activo.fecha|date:"d/m/Y" }} {{ horario_activo.hora_inicio|time:"H:i" }} hs</strong></div>
+                            <div class="linea-venta"><span>Asientos:</span><strong id="txt-asientos" style="color:#4ade80;">Ninguno</strong></div>
+                            <div class="linea-venta"><span>Boletos:</span><strong id="txt-conteo">0 x $80.00 MXN</strong></div>
 
-                    <button type="submit" class="btn-cobrar" id="btn-cobrar" disabled>[ COBRAR E IMPRIMIR ]</button>
-                    <button type="button" class="btn-cancelar" onclick="limpiarSeleccion()">[ CANCELAR ]</button>
-                </form>
-            {% endif %}
-        </aside>
-    </div>
+                            <div style="margin-top:10px;">
+                                <label style="font-size:0.8rem; color:#94a3b8;">Tipo de boleto:</label>
+                                <select name="precio_unitario" id="select-tarifa" class="campo-pos" onchange="actualizarVenta()">
+                                    <option value="80.00">Boleto Adulto ($80.00 MXN)</option>
+                                    <option value="65.00">Boleto Niño / Estudiante ($65.00 MXN)</option>
+                                    <option value="110.00">Boleto VIP ($110.00 MXN)</option>
+                                </select>
+                            </div>
+
+                            <div style="margin-top:10px;">
+                                <label style="font-size:0.8rem; color:#94a3b8;">Nombre del cliente (opcional):</label>
+                                <input type="text" name="nombre_comprador" class="campo-pos" placeholder="Público General">
+                            </div>
+                        </div>
+
+                        <div class="total-box">
+                            <small>TOTAL A PAGAR:</small>
+                            <div class="total-monto" id="txt-total">$0.00 MXN</div>
+                        </div>
+
+                        <div class="metodos-grid">
+                            <button type="button" class="btn-metodo activo" id="btn-efectivo" onclick="elegirMetodo('Efectivo')">Efectivo</button>
+                            <button type="button" class="btn-metodo" id="btn-tarjeta" onclick="elegirMetodo('Tarjeta')">Tarjeta</button>
+                        </div>
+
+                        <button type="submit" class="btn-cobrar" id="btn-cobrar" disabled>[ COBRAR E IMPRIMIR ]</button>
+                        <button type="button" class="btn-cancelar-sel" onclick="limpiarSeleccion()">[ CANCELAR ]</button>
+                    </form>
+                {% endif %}
+            </aside>
+        </div>
+    {% endif %}
 
     <script>
         const seleccionados = new Map();
-
-        function actualizarReloj() {
-            const ahora = new Date();
-            const fecha = ahora.toLocaleDateString('es-MX', { day: '2-digit', month: '2-digit', year: 'numeric' });
-            const hora = ahora.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' });
-            document.getElementById('reloj-topbar').textContent = `${fecha} ${hora}`;
-        }
-        actualizarReloj();
-        setInterval(actualizarReloj, 30000);
 
         function toggleAsiento(btn) {
             const id = btn.dataset.id;
@@ -381,41 +581,45 @@
                 seleccionados.set(id, numero);
                 btn.classList.add('seleccionado');
             }
-            actualizarResumen();
-        }
-
-        function actualizarResumen() {
-            const precio = parseFloat(document.getElementById('select-precio').value) || 0;
-            const cantidad = seleccionados.size;
-            const total = precio * cantidad;
-
-            const numeros = Array.from(seleccionados.values());
-            document.getElementById('texto-asientos').textContent = numeros.length ? numeros.join(', ') : 'Ninguno';
-            document.getElementById('texto-desglose').textContent = `${cantidad} x $${precio.toFixed(2)} MXN`;
-            document.getElementById('texto-total').textContent = `$${total.toFixed(2)} MXN`;
-            document.getElementById('btn-cobrar').disabled = cantidad === 0;
-
-            const contenedor = document.getElementById('inputs-asientos');
-            contenedor.innerHTML = '';
-            seleccionados.forEach((_, id) => {
-                const input = document.createElement('input');
-                input.type = 'hidden';
-                input.name = 'asientos';
-                input.value = id;
-                contenedor.appendChild(input);
-            });
-        }
-
-        function elegirMetodo(btn, metodo) {
-            document.getElementById('input-metodo').value = metodo;
-            document.querySelectorAll('.metodo-btn').forEach(b => b.classList.remove('activo'));
-            btn.classList.add('activo');
+            actualizarVenta();
         }
 
         function limpiarSeleccion() {
+            seleccionados.forEach((_, id) => {
+                const btn = document.querySelector(`.asiento[data-id="${id}"]`);
+                if (btn) btn.classList.remove('seleccionado');
+            });
             seleccionados.clear();
-            document.querySelectorAll('.asiento.seleccionado').forEach(b => b.classList.remove('seleccionado'));
-            actualizarResumen();
+            actualizarVenta();
+        }
+
+        function elegirMetodo(metodo) {
+            document.getElementById('input-metodo').value = metodo;
+            document.getElementById('btn-efectivo').classList.toggle('activo', metodo === 'Efectivo');
+            document.getElementById('btn-tarjeta').classList.toggle('activo', metodo === 'Tarjeta');
+        }
+
+        function actualizarVenta() {
+            const tarifa = parseFloat(document.getElementById('select-tarifa').value) || 80;
+            const cant = seleccionados.size;
+            const total = tarifa * cant;
+
+            const numeros = Array.from(seleccionados.values());
+            document.getElementById('txt-asientos').textContent = numeros.length ? numeros.join(', ') : 'Ninguno';
+            document.getElementById('txt-conteo').textContent = `${cant} x $${tarifa.toFixed(2)} MXN`;
+            document.getElementById('txt-total').textContent = `$${total.toFixed(2)} MXN`;
+
+            const cont = document.getElementById('inputs-asientos');
+            cont.innerHTML = '';
+            seleccionados.forEach((_, id) => {
+                const inp = document.createElement('input');
+                inp.type = 'hidden';
+                inp.name = 'asientos';
+                inp.value = id;
+                cont.appendChild(inp);
+            });
+
+            document.getElementById('btn-cobrar').disabled = cant === 0;
         }
     </script>
 </body>

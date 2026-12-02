@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Acceso Taquilla - Cine Star's</title>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #0b0f17;
+            color: #f1f5f9;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        .card {
+            width: 100%;
+            max-width: 410px;
+            background-color: #161b26;
+            border: 1px solid #262f40;
+            border-radius: 14px;
+            padding: 32px;
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+        }
+        .logo-wrapper { text-align: center; margin-bottom: 14px; }
+        .badge-staff {
+            display: inline-block;
+            background-color: #1e293b;
+            border: 1px solid #3b82f6;
+            color: #93c5fd;
+            font-size: 0.76rem;
+            font-weight: 700;
+            letter-spacing: 0.6px;
+            text-transform: uppercase;
+            padding: 4px 10px;
+            border-radius: 999px;
+            margin-bottom: 10px;
+        }
+        h1 { margin: 0 0 6px 0; font-size: 1.4rem; color: #f8fafc; text-align: center; }
+        p.sub { margin: 0 0 22px 0; text-align: center; color: #94a3b8; font-size: 0.88rem; }
+        .alerta-err {
+            background-color: #7f1d1d;
+            border: 1px solid #ef4444;
+            color: #fecaca;
+            padding: 10px 14px;
+            border-radius: 8px;
+            font-size: 0.88rem;
+            margin-bottom: 16px;
+        }
+        .campo { margin-bottom: 15px; }
+        label { display: block; font-size: 0.85rem; color: #cbd5e1; margin-bottom: 6px; }
+        input {
+            width: 100%;
+            padding: 11px 12px;
+            border-radius: 8px;
+            border: 1px solid #334155;
+            background-color: #0f1117;
+            color: #f1f5f9;
+            font-size: 0.95rem;
+        }
+        input:focus { outline: none; border-color: #2563eb; }
+        button {
+            width: 100%;
+            padding: 12px;
+            background-color: #2563eb;
+            border: none;
+            border-radius: 8px;
+            color: #ffffff;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 6px;
+        }
+        button:hover { background-color: #1d4ed8; }
+        .pie { margin-top: 20px; text-align: center; font-size: 0.85rem; color: #94a3b8; }
+        .pie a { color: #e50914; text-decoration: none; font-weight: 600; }
+        .pie a:hover { text-decoration: underline; }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <div class="logo-wrapper">
+            {% include 'peliculas/_logo.html' %}
+        </div>
+        <div style="text-align: center;">
+            <span class="badge-staff">Personal de Caja</span>
+        </div>
+        <h1>Iniciar Turno en Taquilla</h1>
+        <p class="sub">Ingresa con tu cuenta de taquillero autorizado</p>
+
+        {% if mensaje_error %}
+            <div class="alerta-err">{{ mensaje_error }}</div>
+        {% endif %}
+
+        <form method="POST">
+            {% csrf_token %}
+            <div class="campo">
+                <label>Correo institucional</label>
+                <input type="email" name="correo" value="{{ correo }}" placeholder="taquillero@cinestars.mx" required>
+            </div>
+            <div class="campo">
+                <label>Contraseña</label>
+                <input type="password" name="contrasena" placeholder="••••••••" required>
+            </div>
+            <button type="submit">Abrir Caja</button>
+        </form>
+
+        <div class="pie">
+            <a href="{% url 'cartelera' %}">← Ir a la cartelera de clientes</a>
+        </div>
+    </div>
+</body>
+</html>
