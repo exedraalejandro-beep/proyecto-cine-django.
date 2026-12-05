@@ -759,7 +759,7 @@
 
         function cambiarCantidad(delta) {
             const nueva = cantidadDeseada + delta;
-            if (nueva < 1 || nueva > Math.min(10, maxDisponibles)) return;
+            if (nueva < 1 || nueva > Math.min(1000, maxDisponibles)) return;
             cantidadDeseada = nueva;
 
             while (seleccionados.size > cantidadDeseada) {

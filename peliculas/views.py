@@ -1,8 +1,10 @@
+from django.views.decorators.csrf import ensure_csrf_cookie
 from datetime import datetime, date
 from decimal import Decimal, ROUND_HALF_UP
 from functools import wraps
 from django.conf import settings
 from django.contrib import messages
+from django.contrib.admin.views.decorators import staff_member_required
 from django.contrib.auth.hashers import make_password, check_password
 from django.db import transaction
 from django.shortcuts import render, redirect, get_object_or_404
@@ -14,6 +16,9 @@ from .models import (
     Boleto,
     Cliente,
     Taquillero,
+    VentaTaquilla,
+    ReporteDiarioTaquilla,
+    actualizar_reporte_diario_taquilla,
     generar_horarios_automaticos,
 )
 
@@ -703,6 +708,7 @@ def logout_taquilla(request):
 
 
 @taquillero_login_required
+@ensure_csrf_cookie
 def taquilla(request):
     taquillero = request.taquillero_actual
     hoy = timezone.localdate()
@@ -821,8 +827,28 @@ def taquilla(request):
                     subtotal = (total_cobrado / Decimal('1.16')).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
                     iva = (total_cobrado - subtotal).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
 
+                    referencia_venta = f"TQ-{taquillero.numero_taquilla}-{ahora_local.strftime('%Y%m%d')}-{folios_ids[0]:04d}"
+
+                    VentaTaquilla.objects.create(
+                        taquillero=taquillero,
+                        numero_taquilla=taquillero.numero_taquilla,
+                        pelicula=pelicula,
+                        fecha_venta=ahora_local.date(),
+                        fecha_funcion=fecha_func,
+                        sala_numero=sala_num,
+                        cantidad_boletos=len(folios_ids),
+                        asientos_detalle=', '.join(asientos_etiquetas),
+                        folios_detalle=', '.join(b['folio'] for b in boletos_emitidos),
+                        metodo_pago=metodo_pago,
+                        subtotal=subtotal,
+                        iva=iva,
+                        total=total_cobrado,
+                        referencia=referencia_venta,
+                    )
+                    actualizar_reporte_diario_taquilla(ahora_local.date(), taquillero)
+
                     recibo = {
-                        'referencia': f"TQ-{taquillero.numero_taquilla}-{ahora_local.strftime('%Y%m%d')}-{folios_ids[0]:04d}",
+                        'referencia': referencia_venta,
                         'fecha_emision': ahora_local,
                         'taquillero': taquillero.nombre,
                         'caja': taquillero.numero_taquilla,
@@ -883,4 +909,230 @@ def taquilla(request):
         'boletos_emitidos': boletos_emitidos,
         'recibo': recibo,
         'q': q,
+    })
+
+
+# --- REPORTES AUTOMÁTICOS DE TAQUILLA Y ADMINISTRACIÓN ---
+
+@taquillero_login_required
+def reporte_diario_taquilla(request):
+    taquillero = request.taquillero_actual
+    hoy = timezone.localdate()
+
+    fecha_str = request.POST.get('fecha') or request.GET.get('fecha') or hoy.isoformat()
+    try:
+        fecha_seleccionada = date.fromisoformat(fecha_str)
+    except ValueError:
+        fecha_seleccionada = hoy
+
+    corte_generado = False
+    if request.method == 'POST' and request.POST.get('accion') == 'generar_corte':
+        reporte = actualizar_reporte_diario_taquilla(fecha_seleccionada, taquillero, marcar_cerrado=True)
+        corte_generado = True
+    else:
+        reporte = actualizar_reporte_diario_taquilla(fecha_seleccionada, taquillero, marcar_cerrado=False)
+
+    ventas_dia = (
+        VentaTaquilla.objects.filter(fecha_venta=fecha_seleccionada, taquillero=taquillero)
+        .select_related('pelicula')
+        .order_by('-hora_venta')
+    )
+
+    resumen_peliculas = {}
+    for v in ventas_dia:
+        titulo = v.pelicula.titulo
+        if titulo not in resumen_peliculas:
+            resumen_peliculas[titulo] = {
+                'titulo': titulo,
+                'operaciones': 0,
+                'boletos': 0,
+                'total': Decimal('0.00'),
+            }
+        resumen_peliculas[titulo]['operaciones'] += 1
+        resumen_peliculas[titulo]['boletos'] += v.cantidad_boletos
+        resumen_peliculas[titulo]['total'] += v.total
+
+    peliculas_lista = sorted(resumen_peliculas.values(), key=lambda x: x['total'], reverse=True)
+
+    return render(request, 'peliculas/reporte_diario_taquilla.html', {
+        'taquillero': taquillero,
+        'fecha_seleccionada': fecha_seleccionada,
+        'hoy': hoy,
+        'reporte': reporte,
+        'ventas_dia': ventas_dia,
+        'peliculas_lista': peliculas_lista,
+        'corte_generado': corte_generado,
+        'ahora': timezone.localtime(),
+    })
+
+
+@staff_member_required(login_url='/admin/login/')
+def reporte_admin_taquillas(request):
+    hoy = timezone.localdate()
+    ver_todas_fechas = request.GET.get('todas_fechas') == '1'
+    fecha_str = request.GET.get('fecha') or hoy.isoformat()
+    caja_filtro = request.GET.get('caja', '').strip()
+
+    try:
+        fecha_seleccionada = date.fromisoformat(fecha_str)
+    except ValueError:
+        fecha_seleccionada = hoy
+
+    ventas_qs = VentaTaquilla.objects.select_related('taquillero', 'pelicula').order_by('-hora_venta')
+    reportes_qs = ReporteDiarioTaquilla.objects.select_related('taquillero').order_by('-fecha', 'numero_taquilla')
+
+    if not ver_todas_fechas:
+        ventas_qs = ventas_qs.filter(fecha_venta=fecha_seleccionada)
+        reportes_qs = reportes_qs.filter(fecha=fecha_seleccionada)
+
+    if caja_filtro.isdigit():
+        ventas_qs = ventas_qs.filter(numero_taquilla=int(caja_filtro))
+        reportes_qs = reportes_qs.filter(numero_taquilla=int(caja_filtro))
+
+    cajas_disponibles = sorted(set(Taquillero.objects.values_list('numero_taquilla', flat=True)))
+
+    taq_operaciones = ventas_qs.count()
+    taq_boletos = sum(v.cantidad_boletos for v in ventas_qs)
+    taq_efectivo = sum((v.total for v in ventas_qs if v.metodo_pago == 'Efectivo'), Decimal('0.00'))
+    taq_tarjeta = sum((v.total for v in ventas_qs if v.metodo_pago != 'Efectivo'), Decimal('0.00'))
+    taq_subtotal = sum((v.subtotal for v in ventas_qs), Decimal('0.00'))
+    taq_iva = sum((v.iva for v in ventas_qs), Decimal('0.00'))
+    taq_total = sum((v.total for v in ventas_qs), Decimal('0.00'))
+
+    web_boletos = 0
+    web_total = Decimal('0.00')
+    web_por_pelicula = {}
+
+    if not caja_filtro.isdigit():
+        boletos_qs = Boleto.objects.all()
+        for b in boletos_qs:
+            cliente_id = getattr(b, 'id_cliente_id', None)
+            if not cliente_id:
+                continue
+
+            fecha_b = None
+            fc = getattr(b, 'fecha_compra', None)
+            if fc is not None:
+                fecha_b = fc.date() if hasattr(fc, 'date') else fc
+            elif getattr(b, 'id_horario', None) is not None:
+                fecha_b = getattr(b.id_horario, 'fecha', None)
+
+            if not ver_todas_fechas and fecha_b != fecha_seleccionada:
+                continue
+
+            precio_raw = getattr(b, 'precio', None)
+            if precio_raw is None:
+                precio_raw = getattr(b, 'total', Decimal('80.00'))
+            try:
+                monto = Decimal(str(precio_raw))
+            except Exception:
+                monto = Decimal('80.00')
+
+            web_boletos += 1
+            web_total += monto
+
+            titulo_peli = 'Venta en línea'
+            horario_obj = getattr(b, 'id_horario', None)
+            if horario_obj is not None and getattr(horario_obj, 'id_pelicula', None) is not None:
+                titulo_peli = horario_obj.id_pelicula.titulo
+
+            if titulo_peli not in web_por_pelicula:
+                web_por_pelicula[titulo_peli] = {'boletos': 0, 'total': Decimal('0.00')}
+            web_por_pelicula[titulo_peli]['boletos'] += 1
+            web_por_pelicula[titulo_peli]['total'] += monto
+
+    web_subtotal = (web_total / Decimal('1.16')).quantize(Decimal('0.01'))
+    web_iva = (web_total - web_subtotal).quantize(Decimal('0.01'))
+
+    ingreso_global = (taq_total + web_total).quantize(Decimal('0.01'))
+    subtotal_global = (taq_subtotal + web_subtotal).quantize(Decimal('0.01'))
+    iva_global = (taq_iva + web_iva).quantize(Decimal('0.01'))
+
+    totales_globales = {
+        'ingreso_global': ingreso_global,
+        'subtotal_global': subtotal_global,
+        'iva_global': iva_global,
+        'boletos_global': taq_boletos + web_boletos,
+        'taq_operaciones': taq_operaciones,
+        'taq_boletos': taq_boletos,
+        'taq_efectivo': taq_efectivo,
+        'taq_tarjeta': taq_tarjeta,
+        'taq_total': taq_total,
+        'web_boletos': web_boletos,
+        'web_total': web_total,
+    }
+
+    por_taquilla = {}
+    for v in ventas_qs:
+        clave = (v.numero_taquilla, v.taquillero.nombre)
+        if clave not in por_taquilla:
+            por_taquilla[clave] = {
+                'caja': v.numero_taquilla,
+                'taquillero': v.taquillero.nombre,
+                'operaciones': 0,
+                'boletos': 0,
+                'efectivo': Decimal('0.00'),
+                'tarjeta': Decimal('0.00'),
+                'subtotal': Decimal('0.00'),
+                'iva': Decimal('0.00'),
+                'total': Decimal('0.00'),
+            }
+        por_taquilla[clave]['operaciones'] += 1
+        por_taquilla[clave]['boletos'] += v.cantidad_boletos
+        if v.metodo_pago == 'Efectivo':
+            por_taquilla[clave]['efectivo'] += v.total
+        else:
+            por_taquilla[clave]['tarjeta'] += v.total
+        por_taquilla[clave]['subtotal'] += v.subtotal
+        por_taquilla[clave]['iva'] += v.iva
+        por_taquilla[clave]['total'] += v.total
+
+    resumen_cajas = sorted(por_taquilla.values(), key=lambda x: x['caja'])
+
+    por_pelicula = {}
+    for v in ventas_qs:
+        t = v.pelicula.titulo
+        if t not in por_pelicula:
+            por_pelicula[t] = {
+                'titulo': t,
+                'boletos_taq': 0,
+                'ingreso_taq': Decimal('0.00'),
+                'boletos_web': 0,
+                'ingreso_web': Decimal('0.00'),
+                'boletos_total': 0,
+                'ingreso_total': Decimal('0.00'),
+            }
+        por_pelicula[t]['boletos_taq'] += v.cantidad_boletos
+        por_pelicula[t]['ingreso_taq'] += v.total
+        por_pelicula[t]['boletos_total'] += v.cantidad_boletos
+        por_pelicula[t]['ingreso_total'] += v.total
+
+    for t, datos_w in web_por_pelicula.items():
+        if t not in por_pelicula:
+            por_pelicula[t] = {
+                'titulo': t,
+                'boletos_taq': 0,
+                'ingreso_taq': Decimal('0.00'),
+                'boletos_web': 0,
+                'ingreso_web': Decimal('0.00'),
+                'boletos_total': 0,
+                'ingreso_total': Decimal('0.00'),
+            }
+        por_pelicula[t]['boletos_web'] += datos_w['boletos']
+        por_pelicula[t]['ingreso_web'] += datos_w['total']
+        por_pelicula[t]['boletos_total'] += datos_w['boletos']
+        por_pelicula[t]['ingreso_total'] += datos_w['total']
+
+    resumen_peliculas = sorted(por_pelicula.values(), key=lambda x: x['ingreso_total'], reverse=True)
+
+    return render(request, 'peliculas/reporte_admin_taquillas.html', {
+        'fecha_seleccionada': fecha_seleccionada,
+        'ver_todas_fechas': ver_todas_fechas,
+        'caja_filtro': caja_filtro,
+        'cajas_disponibles': cajas_disponibles,
+        'totales': totales_globales,
+        'resumen_cajas': resumen_cajas,
+        'resumen_peliculas': resumen_peliculas,
+        'reportes_diarios': reportes_qs,
+        'ahora': timezone.localtime(),
     })

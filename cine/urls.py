@@ -14,6 +14,8 @@ from peliculas.views import (
     taquilla,
     login_taquilla,
     logout_taquilla,
+    reporte_diario_taquilla,
+    reporte_admin_taquillas,
 )
 
 urlpatterns = [
@@ -28,5 +30,7 @@ urlpatterns = [
     path('taquilla/', taquilla, name='taquilla'),
     path('taquilla/login/', login_taquilla, name='login_taquilla'),
     path('taquilla/logout/', logout_taquilla, name='logout_taquilla'),
+    path('taquilla/reporte-diario/', reporte_diario_taquilla, name='reporte_diario_taquilla'),
+    path('reporte-taquillas-admin/', reporte_admin_taquillas, name='reporte_admin_taquillas'),
     path('admin/', admin.site.urls),
 ] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

@@ -1,9 +1,12 @@
-﻿from datetime import datetime, time, timedelta
+from datetime import datetime, time, timedelta
 from django.core.exceptions import ValidationError
 from django.core.validators import MinValueValidator, MaxValueValidator
 from django.db import models
 from django.db.models.signals import post_save
 from django.dispatch import receiver
+from django.utils import timezone
+from decimal import Decimal
+from django.db import models
 from django.utils import timezone
 
 class Asiento(models.Model):
@@ -402,3 +405,92 @@ def crear_asientos_al_guardar_sala(sender, instance, created, **kwargs):
 def crear_horarios_al_guardar_pelicula(sender, instance, created, **kwargs):
     if created:
         generar_horarios_automaticos(pelicula=instance, dias=5, funciones_por_dia=3)
+
+from decimal import Decimal
+from django.utils import timezone
+
+
+class VentaTaquilla(models.Model):
+    taquillero = models.ForeignKey(Taquillero, on_delete=models.PROTECT, related_name='ventas', db_constraint=False)
+    numero_taquilla = models.IntegerField(verbose_name='N?mero de taquilla')
+    pelicula = models.ForeignKey(Peliculas, on_delete=models.PROTECT, related_name='ventas_taquilla', db_constraint=False)
+    fecha_venta = models.DateField(default=timezone.localdate, db_index=True, verbose_name='Fecha de venta')
+    hora_venta = models.DateTimeField(auto_now_add=True, verbose_name='Hora de registro')
+    fecha_funcion = models.DateTimeField(verbose_name='Fecha y hora de funci?n')
+    sala_numero = models.IntegerField(verbose_name='Sala')
+    cantidad_boletos = models.IntegerField(verbose_name='Boletos vendidos')
+    asientos_detalle = models.TextField(verbose_name='Asientos')
+    folios_detalle = models.TextField(verbose_name='Folios')
+    metodo_pago = models.CharField(max_length=30, verbose_name='M?todo de pago')
+    subtotal = models.DecimalField(max_digits=10, decimal_places=2)
+    iva = models.DecimalField(max_digits=10, decimal_places=2)
+    total = models.DecimalField(max_digits=10, decimal_places=2)
+    referencia = models.CharField(max_length=60, unique=True)
+
+    class Meta:
+        ordering = ['-hora_venta']
+        verbose_name = 'Venta en taquilla'
+        verbose_name_plural = 'Ventas individuales en taquilla'
+
+    def __str__(self):
+        return f"{self.referencia} - Taquilla {self.numero_taquilla} (${self.total})"
+
+
+class ReporteDiarioTaquilla(models.Model):
+    fecha = models.DateField(db_index=True, verbose_name='Fecha del reporte')
+    taquillero = models.ForeignKey(Taquillero, on_delete=models.PROTECT, related_name='reportes_diarios', db_constraint=False)
+    numero_taquilla = models.IntegerField(verbose_name='Taquilla / Caja')
+    total_operaciones = models.IntegerField(default=0, verbose_name='Ventas realizadas')
+    total_boletos = models.IntegerField(default=0, verbose_name='Boletos vendidos')
+    ingresos_efectivo = models.DecimalField(max_digits=10, decimal_places=2, default=Decimal('0.00'), verbose_name='Efectivo')
+    ingresos_tarjeta = models.DecimalField(max_digits=10, decimal_places=2, default=Decimal('0.00'), verbose_name='Tarjeta')
+    subtotal = models.DecimalField(max_digits=10, decimal_places=2, default=Decimal('0.00'))
+    iva = models.DecimalField(max_digits=10, decimal_places=2, default=Decimal('0.00'))
+    total_recaudado = models.DecimalField(max_digits=10, decimal_places=2, default=Decimal('0.00'), verbose_name='Total del d?a')
+    cerrado_por_taquillero = models.BooleanField(default=False, verbose_name='Corte generado')
+    fecha_cierre = models.DateTimeField(null=True, blank=True, verbose_name='Hora de corte')
+    ultima_actualizacion = models.DateTimeField(auto_now=True, verbose_name='?ltima actualizaci?n')
+
+    class Meta:
+        unique_together = ('fecha', 'taquillero')
+        ordering = ['-fecha', 'numero_taquilla']
+        verbose_name = 'Reporte diario de taquilla'
+        verbose_name_plural = 'Reportes diarios de taquilla'
+
+    def __str__(self):
+        return f"Reporte {self.fecha} - Caja {self.numero_taquilla} ({self.taquillero.nombre})"
+
+
+def actualizar_reporte_diario_taquilla(fecha_obj, taquillero_obj, marcar_cerrado=False):
+    ventas = VentaTaquilla.objects.filter(
+        fecha_venta=fecha_obj,
+        taquillero=taquillero_obj,
+    )
+    total_operaciones = ventas.count()
+    total_boletos = sum(v.cantidad_boletos for v in ventas)
+    ingresos_efectivo = sum((v.total for v in ventas if v.metodo_pago == 'Efectivo'), Decimal('0.00'))
+    ingresos_tarjeta = sum((v.total for v in ventas if v.metodo_pago != 'Efectivo'), Decimal('0.00'))
+    subtotal = sum((v.subtotal for v in ventas), Decimal('0.00'))
+    iva = sum((v.iva for v in ventas), Decimal('0.00'))
+    total_recaudado = sum((v.total for v in ventas), Decimal('0.00'))
+
+    defaults = {
+        'numero_taquilla': taquillero_obj.numero_taquilla,
+        'total_operaciones': total_operaciones,
+        'total_boletos': total_boletos,
+        'ingresos_efectivo': ingresos_efectivo.quantize(Decimal('0.01')),
+        'ingresos_tarjeta': ingresos_tarjeta.quantize(Decimal('0.01')),
+        'subtotal': subtotal.quantize(Decimal('0.01')),
+        'iva': iva.quantize(Decimal('0.01')),
+        'total_recaudado': total_recaudado.quantize(Decimal('0.01')),
+    }
+    if marcar_cerrado:
+        defaults['cerrado_por_taquillero'] = True
+        defaults['fecha_cierre'] = timezone.now()
+
+    reporte, _ = ReporteDiarioTaquilla.objects.update_or_create(
+        fecha=fecha_obj,
+        taquillero=taquillero_obj,
+        defaults=defaults,
+    )
+    return reporte

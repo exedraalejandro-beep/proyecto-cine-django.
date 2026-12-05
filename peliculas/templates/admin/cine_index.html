@@ -1,0 +1,13 @@
+{% extends "admin/index.html" %}
+{% block content %}
+<div style="background:#161b26; border:1px solid #262f40; border-radius:10px; padding:16px 20px; margin-bottom:22px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+    <div>
+        <strong style="color:#f8fafc; font-size:1.05rem;">Reporte General de Ingresos ? Cine Star's</strong><br>
+        <span style="color:#94a3b8; font-size:0.88rem;">Consulta autom?tica de ingresos por taquilla, ventas web, pel?culas y cortes diarios.</span>
+    </div>
+    <a href="{% url 'reporte_admin_taquillas' %}" style="background:#16a34a; color:#ffffff; padding:10px 18px; border-radius:8px; font-weight:700; text-decoration:none;">
+        Abrir Reporte de Ingresos
+    </a>
+</div>
+{{ block.super }}
+{% endblock %}

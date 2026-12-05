@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reporte General de Ingresos - Cine Star's</title>
+    <style>
+        * { box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #0b0f17; color: #f1f5f9; margin: 0; }
+        header {
+            background-color: #161b26; padding: 14px 28px; border-bottom: 1px solid #262f40;
+            display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;
+        }
+        .header-izq { display: flex; align-items: center; gap: 14px; }
+        .header-der { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+        .btn-nav {
+            color: #e2e8f0; text-decoration: none; border: 1px solid #334155; background-color: #1e293b;
+            padding: 7px 13px; border-radius: 6px; font-size: 0.84rem;
+        }
+        .contenedor { max-width: 1160px; margin: 28px auto; padding: 0 20px; }
+        .filtros-card {
+            background-color: #161b26; border: 1px solid #262f40; border-radius: 12px; padding: 18px 22px; margin-bottom: 22px;
+            display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;
+        }
+        .filtros-form { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+        .filtros-form input, .filtros-form select {
+            padding: 8px 11px; border-radius: 7px; border: 1px solid #334155; background-color: #0b0f17; color: #f1f5f9;
+        }
+        .btn-filtrar { background-color: #2563eb; color: #fff; border: none; padding: 9px 16px; border-radius: 7px; font-weight: 600; cursor: pointer; }
+        .btn-imprimir { background-color: #16a34a; color: #fff; border: none; padding: 9px 16px; border-radius: 7px; font-weight: 600; cursor: pointer; }
+        .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(195px, 1fr)); gap: 14px; margin-bottom: 24px; }
+        .kpi-card { background-color: #161b26; border: 1px solid #262f40; border-radius: 12px; padding: 16px; }
+        .kpi-card small { color: #94a3b8; font-size: 0.78rem; text-transform: uppercase; }
+        .kpi-card strong { display: block; font-size: 1.45rem; margin-top: 6px; }
+        .bloque { background-color: #161b26; border: 1px solid #262f40; border-radius: 12px; padding: 20px; margin-bottom: 22px; overflow-x: auto; }
+        .bloque h3 { margin: 0 0 14px 0; font-size: 1.08rem; }
+        table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+        th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid #262f40; }
+        th { color: #94a3b8; font-size: 0.78rem; text-transform: uppercase; }
+        .pill-ok { background-color: #16a34a; color: #fff; padding: 3px 9px; border-radius: 999px; font-size: 0.75rem; font-weight: bold; }
+        .pill-pend { background-color: #334155; color: #cbd5e1; padding: 3px 9px; border-radius: 999px; font-size: 0.75rem; font-weight: bold; }
+        @media print {
+            body { background: #fff; color: #000; }
+            header, .no-print { display: none !important; }
+            .kpi-card, .bloque, .filtros-card { background: #fff !important; color: #000 !important; border-color: #cbd5e1 !important; }
+            th, td { color: #000 !important; border-color: #cbd5e1 !important; }
+            .logo-texto-principal { color: #000 !important; }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="header-izq">
+            {% include 'peliculas/_logo.html' %}
+            <span style="color:#94a3b8; font-weight:700;">| ADMINISTRACI?N ? REPORTE DE INGRESOS</span>
+        </div>
+        <div class="header-der">
+            <a href="/admin/" class="btn-nav">? Panel Admin</a>
+            <a href="{% url 'cartelera' %}" class="btn-nav">Cartelera</a>
+        </div>
+    </header>
+
+    <main class="contenedor">
+        <div class="filtros-card">
+            <div>
+                <h2 style="margin:0 0 4px 0; font-size:1.3rem;">
+                    Reporte General de Ingresos
+                    {% if ver_todas_fechas %}(Hist?rico Completo){% else %}? {{ fecha_seleccionada|date:"d/m/Y" }}{% endif %}
+                </h2>
+                <small style="color:#94a3b8;">Corte consolidado autom?tico al {{ ahora|date:"d/m/Y H:i" }} hs</small>
+            </div>
+
+            <div class="no-print" style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+                <form method="GET" class="filtros-form">
+                    <input type="date" name="fecha" value="{{ fecha_seleccionada|date:'Y-m-d' }}">
+                    <select name="caja">
+                        <option value="">Todas las taquillas y web</option>
+                        {% for c in cajas_disponibles %}
+                            <option value="{{ c }}" {% if caja_filtro == c|stringformat:"s" %}selected{% endif %}>Solo Taquilla / Caja {{ c }}</option>
+                        {% endfor %}
+                    </select>
+                    <label style="font-size:0.84rem; color:#cbd5e1; display:flex; align-items:center; gap:5px;">
+                        <input type="checkbox" name="todas_fechas" value="1" {% if ver_todas_fechas %}checked{% endif %}>
+                        Todo el historial
+                    </label>
+                    <button type="submit" class="btn-filtrar">Consultar</button>
+                </form>
+                <button type="button" class="btn-imprimir" onclick="window.print()">Imprimir reporte</button>
+            </div>
+        </div>
+
+        <div class="kpis">
+            <div class="kpi-card">
+                <small>Ingreso total del cine</small>
+                <strong style="color:#4ade80;">${{ totales.ingreso_global|floatformat:2 }} MXN</strong>
+                <span style="font-size:0.8rem; color:#94a3b8;">{{ totales.boletos_global }} boletos totales</span>
+            </div>
+            <div class="kpi-card">
+                <small>Ingresos en Taquillas</small>
+                <strong>${{ totales.taq_total|floatformat:2 }} MXN</strong>
+                <span style="font-size:0.8rem; color:#94a3b8;">{{ totales.taq_boletos }} boletos ({{ totales.taq_operaciones }} ventas)</span>
+            </div>
+            <div class="kpi-card">
+                <small>Ventas en L?nea (Web)</small>
+                <strong>${{ totales.web_total|floatformat:2 }} MXN</strong>
+                <span style="font-size:0.8rem; color:#94a3b8;">{{ totales.web_boletos }} boletos web</span>
+            </div>
+            <div class="kpi-card">
+                <small>Taquilla: Efectivo / Tarjeta</small>
+                <strong style="font-size:1.1rem;">${{ totales.taq_efectivo|floatformat:2 }} / ${{ totales.taq_tarjeta|floatformat:2 }}</strong>
+                <span style="font-size:0.8rem; color:#94a3b8;">Efectivo vs. Tarjeta</span>
+            </div>
+            <div class="kpi-card">
+                <small>Desglose Fiscal Global</small>
+                <strong style="font-size:1.1rem;">${{ totales.subtotal_global|floatformat:2 }} + ${{ totales.iva_global|floatformat:2 }}</strong>
+                <span style="font-size:0.8rem; color:#94a3b8;">Subtotal + IVA (16%)</span>
+            </div>
+        </div>
+
+        <div class="bloque">
+            <h3>1. Ingresos por Taquilla / Caja</h3>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Taquilla</th>
+                        <th>Taquillero</th>
+                        <th>Ventas</th>
+                        <th>Boletos</th>
+                        <th>Efectivo</th>
+                        <th>Tarjeta</th>
+                        <th>Subtotal</th>
+                        <th>IVA (16%)</th>
+                        <th>Total</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for c in resumen_cajas %}
+                        <tr>
+                            <td><strong>Caja {{ c.caja }}</strong></td>
+                            <td>{{ c.taquillero }}</td>
+                            <td>{{ c.operaciones }}</td>
+                            <td>{{ c.boletos }}</td>
+                            <td>${{ c.efectivo|floatformat:2 }}</td>
+                            <td>${{ c.tarjeta|floatformat:2 }}</td>
+                            <td>${{ c.subtotal|floatformat:2 }}</td>
+                            <td>${{ c.iva|floatformat:2 }}</td>
+                            <td><strong style="color:#4ade80;">${{ c.total|floatformat:2 }} MXN</strong></td>
+                        </tr>
+                    {% empty %}
+                        <tr><td colspan="9" style="color:#94a3b8;">No hay ventas de taquilla registradas en este periodo.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <div class="bloque">
+            <h3>2. Ingresos por Pel?cula (Taquilla + Web)</h3>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Pel?cula</th>
+                        <th>Boletos Taquilla</th>
+                        <th>Ingreso Taquilla</th>
+                        <th>Boletos Web</th>
+                        <th>Ingreso Web</th>
+                        <th>Total Boletos</th>
+                        <th>Ingreso Total</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for p in resumen_peliculas %}
+                        <tr>
+                            <td><strong>{{ p.titulo }}</strong></td>
+                            <td>{{ p.boletos_taq }}</td>
+                            <td>${{ p.ingreso_taq|floatformat:2 }}</td>
+                            <td>{{ p.boletos_web }}</td>
+                            <td>${{ p.ingreso_web|floatformat:2 }}</td>
+                            <td><strong>{{ p.boletos_total }}</strong></td>
+                            <td><strong style="color:#4ade80;">${{ p.ingreso_total|floatformat:2 }} MXN</strong></td>
+                        </tr>
+                    {% empty %}
+                        <tr><td colspan="7" style="color:#94a3b8;">Sin ingresos por pel?cula en este periodo.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <div class="bloque">
+            <h3>3. Cortes diarios registrados por taquillero</h3>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Fecha</th>
+                        <th>Taquilla</th>
+                        <th>Taquillero</th>
+                        <th>Ventas</th>
+                        <th>Boletos</th>
+                        <th>Efectivo</th>
+                        <th>Tarjeta</th>
+                        <th>Total del d?a</th>
+                        <th>Estado del corte</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for r in reportes_diarios %}
+                        <tr>
+                            <td>{{ r.fecha|date:"d/m/Y" }}</td>
+                            <td><strong>Caja {{ r.numero_taquilla }}</strong></td>
+                            <td>{{ r.taquillero.nombre }}</td>
+                            <td>{{ r.total_operaciones }}</td>
+                            <td>{{ r.total_boletos }}</td>
+                            <td>${{ r.ingresos_efectivo }}</td>
+                            <td>${{ r.ingresos_tarjeta }}</td>
+                            <td><strong>${{ r.total_recaudado }} MXN</strong></td>
+                            <td>
+                                {% if r.cerrado_por_taquillero %}
+                                    <span class="pill-ok">Generado ({{ r.fecha_cierre|date:"H:i" }} hs)</span>
+                                {% else %}
+                                    <span class="pill-pend">En curso</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% empty %}
+                        <tr><td colspan="9" style="color:#94a3b8;">Sin cortes diarios registrados a?n.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </main>
+</body>
+</html>

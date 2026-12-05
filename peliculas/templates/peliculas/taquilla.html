@@ -354,12 +354,13 @@
             {% include 'peliculas/_logo.html' %}
             <span class="sub-pos">| SISTEMA DE TAQUILLA</span>
         </div>
-        <div class="header-der">
-            <span>Taquillero: <strong>{{ taquillero.nombre }}</strong> | Caja {{ taquillero.numero_taquilla }} | {{ ahora|date:"d/m/Y h:i a" }}</span>
-            <a href="{% url 'cartelera' %}" class="btn-nav">Cartelera</a>
-            <a href="/admin/" class="btn-nav">Admin</a>
-            <a href="{% url 'logout_taquilla' %}" class="btn-nav btn-salir">Cerrar turno</a>
-        </div>
+       <div class="header-der">
+    <span>Taquillero: <strong>{{ taquillero.nombre }}</strong> | Caja {{ taquillero.numero_taquilla }} | {{ ahora|date:"d/m/Y h:i a" }}</span>
+    <a href="{% url 'reporte_diario_taquilla' %}" class="btn-nav" style="border-color:#22c55e; color:#86efac;">Reporte del día</a>
+    <a href="{% url 'cartelera' %}" class="btn-nav">Cartelera</a>
+    <a href="/admin/" class="btn-nav">Admin</a>
+    <a href="{% url 'logout_taquilla' %}" class="btn-nav btn-salir">Cerrar turno</a>
+</div>
     </header>
 
     {% if recibo and boletos_emitidos %}
@@ -621,6 +622,14 @@
 
             document.getElementById('btn-cobrar').disabled = cant === 0;
         }
+
+        document.getElementById('form-taquilla')?.addEventListener('submit', function () {
+            const match = document.cookie.match(/(?:^|;\s*)csrftoken=([^;]+)/);
+            const csrfInput = this.querySelector('input[name="csrfmiddlewaretoken"]');
+            if (match && csrfInput) {
+                csrfInput.value = decodeURIComponent(match[1]);
+            }
+        });
     </script>
 </body>
 </html>
